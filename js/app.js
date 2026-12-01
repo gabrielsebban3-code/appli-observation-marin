@@ -290,7 +290,7 @@
     const change = `<button type="button" class="btn-link change" id="btn-change-species">Changer</button>`;
     if (sp) {
       box.innerHTML = `${change}<span class="fr">${esc(sp.fr)}</span><span class="latin">${esc(sp.sci)}</span>
-        <div class="meta num">WoRMS ${sp.aphia} ${speciesBadges(sp)}</div>
+        ${speciesBadges(sp) ? `<div class="meta">${speciesBadges(sp)}</div>` : ""}
         ${sp.protected ? `<p class="note protected">Espèce protégée : ne la prélevez pas. L'observer et la photographier est très utile, mais cette fiche ne rapporte aucun point.</p>` : ""}
         ${sp.alien ? `<p class="note alien">Espèce non indigène en Méditerranée : votre signalement intéresse beaucoup les chercheurs.</p>` : ""}`;
     } else if (unknown) {
@@ -338,6 +338,7 @@
       img.removeAttribute("src");
       box.hidden = true;
     }
+    $("#photo-zone").hidden = !!blob;
   }
 
   // GPS (fonctionne sans réseau : le GPS du téléphone suffit)
@@ -379,11 +380,20 @@
           err.code === 1 ? "Accès à la position refusé. Vous pouvez la saisir à la main." : "Pas de signal GPS pour l'instant. Réessayez ou saisissez-la à la main.";
         ro.removeAttribute("data-searching");
         updateReadout();
+        setWhereEdit(true);
       },
       { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 }
     );
   }
   $("#btn-gps").addEventListener("click", locate);
+
+  // Un toucher sur la date ou la position ouvre la correction juste en dessous.
+  function setWhereEdit(open) {
+    $("#where-edit").hidden = !open;
+    $("#btn-readout").setAttribute("aria-expanded", String(open));
+    $("#btn-readout .ro-edit").textContent = open ? "Fermer" : "Corriger";
+  }
+  $("#btn-readout").addEventListener("click", () => setWhereEdit($("#where-edit").hidden));
 
   ["certitude-seg", "methode-seg", "devenir-seg"].forEach((id) => bindSeg(id, { "certitude-seg": "certitude", "methode-seg": "methodePeche", "devenir-seg": "devenir" }[id]));
   bindSeg("mode-seg", "mode");
@@ -422,6 +432,7 @@
     $("#f-repere").checked = !!obs?.repereTaille;
     $("#gps-status").textContent = obs?.lat != null ? "Position enregistrée." : "";
     $$("details.more", $("#obs-form")).forEach((d) => (d.open = false));
+    setWhereEdit(false);
     $("#form-error").hidden = true;
     $("#btn-delete").hidden = !obs;
     $("#btn-save").textContent = obs ? "Enregistrer les modifications" : "Enregistrer l'observation";
@@ -658,29 +669,44 @@
     $("#carnet-points").textContent = c.total;
     updateLevel(c.total);
     renderRules();
+    const LEGEND = { bronze: "notée", argent: "avec photo", or: "fiche complète" };
+    $("#medal-legend").innerHTML =
+      ["bronze", "argent", "or"].map((id) => `<span>${MEDAL_ICON[id]} ${LEGEND[id]}</span>`).join("") +
+      `<span>${MEDAL_ICON.protegee} protégée, aucun point</span>`;
     $("#carnet-groups").innerHTML = GROUPS.map((g) => {
       const list = SPECIES.filter((sp) => sp.group === g.id);
-      const n = list.filter((sp) => c.perSpecies[sp.id]).length;
-      return `<h3 class="group-title" style="${gc(g.id)}">${Drawings.forGroup(g.id, "mini")} ${esc(g.label)} <span class="muted small mono">${n}/${list.length}</span>
-          <span class="bar"><span style="width:${Math.round((n / list.length) * 100)}%;background:var(--gc)"></span></span></h3>
-        <div class="carnet-grid">${list
-          .map((sp) => {
-            const e = c.perSpecies[sp.id];
-            const m = Scoring.medal(sp.id, e);
-            const num = String(SPECIES.indexOf(sp) + 1).padStart(3, "0");
-            return `<div class="carnet-card ${e ? "found" : ""} ${m && m.id === "or" ? "gold" : ""} ${sp.protected ? "is-protected" : ""}" style="${gc(sp.group)}" title="${esc(m ? m.label : "Pas encore observée")}">
+      const found = list.filter((sp) => c.perSpecies[sp.id]);
+      const todo = list.filter((sp) => !c.perSpecies[sp.id]);
+      const num = (sp) => String(SPECIES.indexOf(sp) + 1).padStart(3, "0");
+      const cards = found
+        .map((sp) => {
+          const e = c.perSpecies[sp.id];
+          const m = Scoring.medal(sp.id, e);
+          return `<div class="carnet-card found ${m.id === "or" ? "gold" : ""} ${sp.protected ? "is-protected" : ""}" title="${esc(m.label)}">
               <div class="art">${Drawings.forSpecies(sp)}</div>
-              <span class="num">N° ${num}</span>
-              ${m ? `<span class="medal">${MEDAL_ICON[m.id]}</span>` : ""}
+              <span class="num">N° ${num(sp)}</span>
+              <span class="medal">${MEDAL_ICON[m.id]}</span>
               <div class="body">
                 <div class="sp-name">${esc(sp.fr)}</div>
                 <div class="latin">${esc(sp.sci)}</div>
                 <div class="tags">${speciesBadges(sp)}</div>
-                ${e ? `<div class="tiny mono">${e.count} fiche${e.count > 1 ? "s" : ""} · ${esc(m.label)}</div>` : `<div class="tiny mono">À découvrir</div>`}
+                <div class="tiny">${e.count} fiche${e.count > 1 ? "s" : ""} · ${esc(m.label)}</div>
               </div>
             </div>`;
-          })
-          .join("")}</div>`;
+        })
+        .join("");
+      const rows = todo
+        .map(
+          (sp) =>
+            `<li class="todo-row">${Drawings.forSpecies(sp, "todo")}<span class="todo-txt"><span class="sp-name">${esc(sp.fr)}</span><span class="latin">${esc(sp.sci)}</span></span><span class="num tiny">N° ${num(sp)}</span></li>`
+        )
+        .join("");
+      return `<section class="carnet-group">
+          <h3 class="group-title">${Drawings.forGroup(g.id, "mini")} ${esc(g.label)} <span class="count num">${found.length} / ${list.length}</span></h3>
+          <span class="bar"><span style="width:${Math.round((found.length / list.length) * 100)}%"></span></span>
+          ${cards ? `<div class="carnet-grid">${cards}</div>` : ""}
+          ${rows ? `<p class="todo-head">À découvrir</p><ul class="todo-list">${rows}</ul>` : ""}
+        </section>`;
     }).join("");
   }
 

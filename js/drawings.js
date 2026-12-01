@@ -65,17 +65,22 @@ const Drawings = (() => {
       <path d="M30 34 L28 42 M36 35 L35 43 M42 35 L42 43 M48 35 L49 42"/>
       <path class="fine" d="M62 22 Q60 30 64 36 M72 26 Q70 32 74 38 M80 32 Q78 38 82 42"/>
       <circle class="eye" cx="24" cy="25" r="2"/>`,
+    // Langouste vue de profil : carapace épineuse, queue segmentée en éventail, grosses antennes
     langouste_homard: `
-      <path class="b" d="M20 30 C20 24 30 22 44 24 L80 26 C90 26 96 28 98 30 C96 32 90 34 80 34 L44 36 C30 38 20 36 20 30 Z"/>
-      <path d="M98 30 L110 22 L112 30 L110 38 Z"/>
-      <path class="fine" d="M56 25 L56 35 M64 25.5 L64 34.5 M72 26 L72 34 M80 26 L80 34"/>
-      <path class="fine" d="M22 28 C10 16 6 10 4 4 M22 32 C10 44 6 50 4 56"/>
-      <path d="M34 36 L30 46 M40 36 L38 46 M46 36 L46 46 M34 24 L28 14 C24 8 32 4 36 10 L38 18"/>
-      <circle class="eye" cx="26" cy="28" r="2"/>`,
+      <path class="b" d="M14 30 C14 22 22 18 34 19 L56 21 L60 22 C70 22 82 23 92 26 C96 28 96 34 92 36 C82 39 70 40 60 40 L56 41 L34 42 C22 43 14 38 14 30 Z"/>
+      <path d="M92 26 L108 18 L112 31 L108 44 L92 36"/>
+      <path class="fine" d="M60 22 L60 40 M70 22.5 L70 39.5 M80 23.5 L80 38.5 M100 22 L102 31 L100 40"/>
+      <path d="M22 20 L20 15 M30 19 L29 14 M40 20 L40 15 M48 20.5 L49 16"/>
+      <path class="thick" d="M18 24 C10 14 6 8 2 2 M18 25 C12 18 10 12 12 4"/>
+      <path d="M26 42 L22 52 M34 42 L32 53 M42 42 L42 53 M50 41 L52 52"/>
+      <circle class="eye" cx="20" cy="27" r="2"/>`,
+    // Bernard-l'ermite dans sa coquille
     groupe_autre: `
-      <path class="b" d="M50 46 C30 46 30 18 56 16 C76 14 84 34 72 42 C64 48 52 42 54 34 C56 28 64 30 64 34"/>
-      <path d="M36 40 L24 36 C18 34 18 26 26 28 L30 32 M34 36 L30 26 M38 46 L30 54 M44 46 L40 56"/>
-      <circle class="eye" cx="30" cy="24" r="2"/>`,
+      <path class="b" d="M56 50 C34 50 30 24 50 14 C68 6 90 18 88 36 C86 48 72 52 64 46 C56 40 60 30 68 30 C74 30 76 36 72 40"/>
+      <path d="M38 40 C30 38 22 36 18 30 C14 24 22 18 28 22 L34 30"/>
+      <path d="M20 26 L12 22 M36 36 L30 22 M32 36 L24 20"/>
+      <circle class="eye" cx="30" cy="21" r="2"/><circle class="eye" cx="24" cy="19" r="2"/>
+      <path d="M40 44 L30 52 M46 48 L40 58 M52 50 L50 59"/>`,
   };
 
   function svg(key, cls = "") {

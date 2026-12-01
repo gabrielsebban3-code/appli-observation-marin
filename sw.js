@@ -3,7 +3,7 @@
  * Quand vous modifiez un fichier de l'appli, augmentez CACHE_VERSION
  * pour que les téléphones téléchargent la nouvelle version.
  */
-const CACHE_VERSION = "v1.3.0";
+const CACHE_VERSION = "v1.4.0";
 const CACHE = `obs-marines-${CACHE_VERSION}`;
 const FILES = [
   "./",
