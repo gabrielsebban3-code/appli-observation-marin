@@ -1,0 +1,84 @@
+/*
+ * Règles du carnet d'espèces.
+ *
+ * Principes (décidés pour que le jeu reste scientifique) :
+ * 1. Une photo sous l'eau, une prise relâchée et une prise gardée comptent
+ *    exactement pareil : le devenir de l'animal ne change rien aux points.
+ * 2. Une espèce protégée ne rapporte jamais rien (0 point, pas de médaille),
+ *    pour ne jamais encourager sa capture. La fiche reste enregistrée et
+ *    exportée : elle est précieuse pour les chercheurs.
+ * 3. On récompense surtout une fiche complète (photo, repère de taille,
+ *    position, profondeur, mesure), pas seulement la nouveauté.
+ * 4. Dire « incertain » ne coûte rien : la certitude n'influence pas les
+ *    points, pour ne pas pousser à surestimer son identification.
+ */
+const Scoring = (() => {
+  const POINTS = {
+    fiche: 1,
+    photo: 2,
+    repere: 1,
+    position: 1,
+    profondeur: 1,
+    mesure: 1, // longueur (pêche) ou température de l'eau (plongée)
+    nouvelleEspece: 2,
+  };
+
+  function isProtected(obs) {
+    const sp = obs.speciesId && SPECIES_BY_ID[obs.speciesId];
+    return !!(sp && sp.protected);
+  }
+
+  function hasMesure(obs) {
+    return obs.mode === "peche" ? isNum(obs.longueurCm) : isNum(obs.temperatureEau);
+  }
+
+  function isNum(v) {
+    return v !== null && v !== undefined && v !== "" && !isNaN(Number(v));
+  }
+
+  // Détail des points d'une fiche (sans le bonus de nouvelle espèce).
+  function breakdown(obs) {
+    if (isProtected(obs)) return { total: 0, items: [], protected: true };
+    const items = [["Fiche enregistrée", POINTS.fiche]];
+    if (obs.hasPhoto) items.push(["Photo", POINTS.photo]);
+    if (obs.hasPhoto && obs.repereTaille) items.push(["Repère de taille sur la photo", POINTS.repere]);
+    if (isNum(obs.lat) && isNum(obs.lon)) items.push(["Position", POINTS.position]);
+    if (isNum(obs.profondeur)) items.push(["Profondeur", POINTS.profondeur]);
+    if (hasMesure(obs)) items.push([obs.mode === "peche" ? "Longueur mesurée" : "Température de l'eau", POINTS.mesure]);
+    return { total: items.reduce((a, [, p]) => a + p, 0), items, protected: false };
+  }
+
+  function isComplete(obs) {
+    return obs.hasPhoto && obs.repereTaille && isNum(obs.lat) && isNum(obs.profondeur) && hasMesure(obs);
+  }
+
+  // Calcule l'état du carnet à partir de toutes les fiches.
+  function carnet(observations) {
+    const sorted = [...observations].sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
+    const perSpecies = {};
+    let total = 0;
+    for (const obs of sorted) {
+      const b = breakdown(obs);
+      total += b.total;
+      if (!obs.speciesId || !SPECIES_BY_ID[obs.speciesId]) continue;
+      const entry = (perSpecies[obs.speciesId] ||= { count: 0, photo: false, complete: false });
+      if (!b.protected && entry.count === 0) total += POINTS.nouvelleEspece;
+      entry.count += 1;
+      if (obs.hasPhoto) entry.photo = true;
+      if (isComplete(obs)) entry.complete = true;
+    }
+    return { total, perSpecies };
+  }
+
+  // Médaille d'une espèce dans le carnet.
+  function medal(speciesId, entry) {
+    const sp = SPECIES_BY_ID[speciesId];
+    if (!entry) return null;
+    if (sp && sp.protected) return { id: "protegee", label: "Observée — espèce protégée, aucun point" };
+    if (entry.complete) return { id: "or", label: "Fiche complète" };
+    if (entry.photo) return { id: "argent", label: "Avec photo" };
+    return { id: "bronze", label: "Notée" };
+  }
+
+  return { POINTS, breakdown, carnet, medal, isProtected, isComplete };
+})();

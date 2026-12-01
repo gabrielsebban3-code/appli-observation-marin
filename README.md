@@ -1,1 +1,59 @@
-# appli-observation-marin
+# Observations marines (Méditerranée) — v1
+
+Appli web installable (PWA) pour que plongeurs et pêcheurs notent en ~30 secondes
+ce qu'ils ont vu ou capturé, dans un format propre pour les chercheurs.
+C'est un **outil de collecte**, pas d'analyse.
+
+## Ce que fait la v1
+
+- **Fiche d'observation** : groupe, espèce, certitude, nombre, photo (avec repère
+  de taille), date, position GPS, profondeur.
+  - Plongée : température de l'eau, type de fond, comportement.
+  - Pêche : longueur, poids (facultatif), méthode, relâché/gardé, effort de pêche
+    (durée, nombre d'engins).
+- **Identification guidée sans IA** : groupe → forme (poissons) → fiches
+  d'espèces avec indices. Bouton « Je ne sais pas » pour garder seulement le
+  groupe. La méthode d'identification est enregistrée.
+- **Carnet d'espèces** à compléter, avec des règles pensées pour rester
+  scientifique : relâché = gardé = observé ; espèce protégée = 0 point ;
+  la certitude ne change pas les points ; on récompense les fiches complètes.
+- **Confidentialité** : tout reste sur le téléphone. Position exacte gardée
+  localement ; à l'export, zone approximative (1, 5 ou 10 km, 5 km par défaut).
+- **Export** CSV (colonnes Darwin Core, le standard de la biodiversité) ou
+  CSV + photos en .zip.
+- **Hors ligne** : marche sans réseau une fois ouverte une première fois.
+
+Hors v1 : comptes, carte, classement, partage social, IA.
+
+## Liste d'espèces
+
+60 espèces de départ, noms vérifiés dans WoRMS. **À valider par un spécialiste.**
+Détails et limites : [docs/SOURCES.md](docs/SOURCES.md).
+
+## Mettre en ligne (GitHub Pages)
+
+1. Sur GitHub : **Settings → Pages**.
+2. Source : « Deploy from a branch », branche `main`, dossier `/ (root)`.
+3. L'appli sera à l'adresse `https://<votre-compte>.github.io/appli-observation-marin/`.
+4. Sur le téléphone : ouvrir l'adresse, puis « Ajouter à l'écran d'accueil ».
+
+## Modifier l'appli
+
+Pas d'outil à installer : ce sont de simples fichiers HTML, CSS et JavaScript.
+
+| Fichier | Rôle |
+| --- | --- |
+| `index.html` | Les écrans |
+| `css/style.css` | L'apparence |
+| `js/species.js` | La liste d'espèces |
+| `js/scoring.js` | Les règles du carnet (points, médailles) |
+| `js/export.js` | Le format du fichier exporté |
+| `js/app.js` | Le fonctionnement des écrans |
+| `js/db.js` | L'enregistrement sur le téléphone |
+| `sw.js` | Le mode hors ligne |
+
+Après toute modification, augmentez `CACHE_VERSION` dans `sw.js`, sinon les
+téléphones garderont l'ancienne version.
+
+Pour tester sur ordinateur : `python3 -m http.server` dans ce dossier, puis
+ouvrir http://localhost:8000.

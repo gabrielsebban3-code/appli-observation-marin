@@ -1,0 +1,629 @@
+/* Interface de l'appli. Aucune bibliothèque externe, aucun outil de compilation. */
+(() => {
+  const APP_VERSION = "1.0.0";
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+  const TITLES = {
+    onboarding: "Observations marines",
+    list: "Mes fiches",
+    form: "Nouvelle fiche",
+    carnet: "Mon carnet d'espèces",
+    settings: "Réglages",
+  };
+
+  const state = {
+    role: null, // "plongee" | "peche" | "both"
+    precision: 0.05,
+    editing: null, // observation en cours d'édition (ou null pour une nouvelle)
+    draft: null, // valeurs de la fiche en cours
+    photoBlob: null, // nouvelle photo choisie
+    photoRemoved: false,
+    identify: null, // état du questionnaire
+  };
+
+  // ---------- Utilitaires ----------
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  }
+
+  function uid() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+      const r = (Math.random() * 16) | 0;
+      return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+    });
+  }
+
+  function localDatetimeValue(d = new Date()) {
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function numOrNull(v) {
+    if (v === "" || v === null || v === undefined) return null;
+    const n = Number(v);
+    return isNaN(n) ? null : n;
+  }
+
+  function formatDate(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (isNaN(d)) return iso;
+    return d.toLocaleString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+
+  let toastTimer = null;
+  function toast(html, ms = 3500) {
+    const t = $("#toast");
+    t.innerHTML = html;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (t.hidden = true), ms);
+  }
+
+  function speciesBadges(sp) {
+    if (!sp) return "";
+    let b = "";
+    if (sp.protected) b += `<span class="tag tag-protected" title="${esc(sp.protected)}">Protégée</span>`;
+    if (sp.alien) b += `<span class="tag tag-alien">Non indigène</span>`;
+    return b;
+  }
+
+  // Redimensionne une photo pour économiser la place sur le téléphone.
+  async function resizePhoto(file, max = 1600) {
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => resolve(i);
+        i.onerror = reject;
+        i.src = URL.createObjectURL(file);
+      });
+      const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.naturalWidth * scale);
+      canvas.height = Math.round(img.naturalHeight * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(img.src);
+      const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.85));
+      return blob || file;
+    } catch {
+      return file;
+    }
+  }
+
+  // ---------- Navigation ----------
+  function show(view) {
+    $$(".view").forEach((v) => (v.hidden = v.id !== `view-${view}`));
+    $("#view-title").textContent = view === "form" && state.editing ? "Modifier la fiche" : TITLES[view];
+    $("#tabbar").hidden = view === "onboarding";
+    $$("#tabbar button").forEach((b) => b.classList.toggle("active", b.dataset.go === view));
+    window.scrollTo(0, 0);
+    if (view === "list") renderList();
+    if (view === "carnet") renderCarnet();
+    if (view === "settings") renderSettings();
+  }
+
+  document.addEventListener("click", (e) => {
+    const go = e.target.closest("[data-go]");
+    if (!go) return;
+    if (go.dataset.go === "form") openForm(null);
+    else show(go.dataset.go);
+  });
+
+  // ---------- Premier lancement ----------
+  $("#role-choices").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-role]");
+    if (!b) return;
+    state.role = b.dataset.role;
+    await DB.setSetting("role", state.role);
+    await DB.setSetting("precision", state.precision);
+    show("list");
+  });
+
+  // ---------- Liste ----------
+  async function renderList() {
+    const obs = (await DB.allObservations()).sort((a, b) => (b.datetime || "").localeCompare(a.datetime || ""));
+    $("#list-empty").hidden = obs.length > 0;
+    const box = $("#list-items");
+    box.innerHTML = "";
+    for (const o of obs) {
+      const sp = o.speciesId ? SPECIES_BY_ID[o.speciesId] : null;
+      const g = GROUPS.find((x) => x.id === o.group);
+      const el = document.createElement("button");
+      el.className = "card obs-item";
+      el.innerHTML = `
+        <div class="thumb">${o.hasPhoto ? "" : esc(g?.icon || "❔")}</div>
+        <div class="obs-text">
+          <div class="obs-title">${esc(sp ? sp.fr : (g ? g.label + " (espèce inconnue)" : "Observation"))} ${speciesBadges(sp)}</div>
+          <div class="muted small">${sp ? `<em>${esc(sp.sci)}</em> · ` : ""}${o.mode === "peche" ? "🎣 pêche" : "🤿 plongée"} · ${esc(formatDate(o.datetime))}</div>
+        </div>`;
+      el.addEventListener("click", () => openForm(o));
+      box.appendChild(el);
+      if (o.hasPhoto) {
+        DB.getPhoto(o.id).then((blob) => {
+          if (!blob) return;
+          const img = document.createElement("img");
+          img.src = URL.createObjectURL(blob);
+          img.alt = "";
+          $(".thumb", el).appendChild(img);
+        });
+      }
+    }
+  }
+
+  // ---------- Formulaire ----------
+  function setSeg(id, value) {
+    $$(`#${id} button`).forEach((b) => b.classList.toggle("on", (b.dataset.v ?? b.dataset.mode ?? b.dataset.role) === value));
+  }
+
+  function bindSeg(id, key) {
+    $(`#${id}`).addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      const v = b.dataset.v ?? b.dataset.mode;
+      state.draft[key] = state.draft[key] === v && key !== "mode" ? null : v;
+      setSeg(id, state.draft[key]);
+      if (key === "mode") applyMode();
+    });
+  }
+
+  function applyMode() {
+    $$("[data-only]").forEach((el) => (el.hidden = el.dataset.only !== state.draft.mode));
+  }
+
+  function renderGroupChips() {
+    $("#group-chips").innerHTML = GROUPS.map(
+      (g) => `<button type="button" class="chip ${state.draft.group === g.id ? "on" : ""}" data-group="${g.id}">${g.icon} ${esc(g.label)}</button>`
+    ).join("");
+  }
+
+  $("#group-chips").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-group]");
+    if (!b) return;
+    const g = b.dataset.group;
+    if (state.draft.group !== g) {
+      state.draft.group = g;
+      // Une espèce d'un autre groupe n'a plus de sens.
+      const sp = state.draft.speciesId && SPECIES_BY_ID[state.draft.speciesId];
+      if (sp && sp.group !== g) {
+        state.draft.speciesId = null;
+        state.draft.idMethod = null;
+      }
+    }
+    renderGroupChips();
+    renderSelectedSpecies();
+  });
+
+  function renderSelectedSpecies() {
+    const box = $("#species-selected");
+    const sp = state.draft.speciesId && SPECIES_BY_ID[state.draft.speciesId];
+    if (sp) {
+      box.className = "species-selected";
+      box.innerHTML = `<strong>${esc(sp.fr)}</strong> <em class="muted">${esc(sp.sci)}</em> ${speciesBadges(sp)}
+        ${sp.protected ? `<p class="note protected">Espèce protégée : ne la prélevez pas. L'observer et la photographier est très utile, mais cette fiche ne rapporte aucun point.</p>` : ""}
+        ${sp.alien ? `<p class="note alien">Espèce non indigène en Méditerranée : votre signalement intéresse beaucoup les chercheurs.</p>` : ""}`;
+    } else if (state.draft.idMethod === "groupe seulement") {
+      box.className = "species-selected muted";
+      box.textContent = "Espèce inconnue : seul le groupe sera enregistré. C'est mieux qu'une espèce devinée.";
+    } else {
+      box.className = "species-selected muted";
+      box.textContent = "Aucune espèce choisie";
+    }
+  }
+
+  $("#btn-unknown").addEventListener("click", () => {
+    state.draft.speciesId = null;
+    state.draft.idMethod = "groupe seulement";
+    renderSelectedSpecies();
+  });
+
+  // Photo
+  $("#f-photo").addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    state.photoBlob = await resizePhoto(file);
+    state.photoRemoved = false;
+    showPhoto(state.photoBlob);
+    e.target.value = "";
+  });
+
+  $("#btn-photo-remove").addEventListener("click", () => {
+    state.photoBlob = null;
+    state.photoRemoved = true;
+    showPhoto(null);
+  });
+
+  function showPhoto(blob) {
+    const box = $("#photo-preview");
+    const img = $("img", box);
+    if (img.src) URL.revokeObjectURL(img.src);
+    if (blob) {
+      img.src = URL.createObjectURL(blob);
+      box.hidden = false;
+    } else {
+      img.removeAttribute("src");
+      box.hidden = true;
+    }
+  }
+
+  // GPS (fonctionne sans réseau : le GPS du téléphone suffit)
+  $("#btn-gps").addEventListener("click", () => {
+    const status = $("#gps-status");
+    if (!("geolocation" in navigator)) {
+      status.textContent = "Position indisponible sur cet appareil.";
+      return;
+    }
+    status.textContent = "Recherche du signal GPS…";
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        $("#f-lat").value = pos.coords.latitude.toFixed(6);
+        $("#f-lon").value = pos.coords.longitude.toFixed(6);
+        state.draft.gpsAccuracy = Math.round(pos.coords.accuracy);
+        status.textContent = `Position enregistrée (précision ~${state.draft.gpsAccuracy} m).`;
+      },
+      (err) => {
+        status.textContent =
+          err.code === 1 ? "Accès à la position refusé. Vous pouvez la saisir à la main." : "Pas de signal GPS pour l'instant. Réessayez ou saisissez-la à la main.";
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 }
+    );
+  });
+
+  ["certitude-seg", "methode-seg", "devenir-seg"].forEach((id) => bindSeg(id, { "certitude-seg": "certitude", "methode-seg": "methodePeche", "devenir-seg": "devenir" }[id]));
+  bindSeg("mode-seg", "mode");
+
+  async function openForm(obs) {
+    state.editing = obs || null;
+    state.photoBlob = null;
+    state.photoRemoved = false;
+    const defaultMode = state.role === "peche" ? "peche" : "plongee";
+    state.draft = obs
+      ? { ...obs }
+      : { mode: defaultMode, group: null, speciesId: null, idMethod: null, certitude: null, methodePeche: null, devenir: null, gpsAccuracy: null };
+
+    $("#mode-card").hidden = state.role !== "both" && !obs;
+    setSeg("mode-seg", state.draft.mode);
+    applyMode();
+    renderGroupChips();
+    renderSelectedSpecies();
+    setSeg("certitude-seg", state.draft.certitude);
+    setSeg("methode-seg", state.draft.methodePeche);
+    setSeg("devenir-seg", state.draft.devenir);
+
+    const f = (id, v) => ($(id).value = v ?? "");
+    f("#f-nombre", obs ? obs.nombre : 1);
+    f("#f-datetime", obs ? obs.datetime : localDatetimeValue());
+    f("#f-lat", obs?.lat);
+    f("#f-lon", obs?.lon);
+    f("#f-profondeur", obs?.profondeur);
+    f("#f-temperature", obs?.temperatureEau);
+    f("#f-fond", obs?.typeFond);
+    f("#f-comportement", obs?.comportement);
+    f("#f-longueur", obs?.longueurCm);
+    f("#f-poids", obs?.poidsG);
+    f("#f-duree", obs?.dureePecheMin);
+    f("#f-engins", obs?.nombreEngins);
+    f("#f-notes", obs?.notes);
+    $("#f-repere").checked = !!obs?.repereTaille;
+    $("#gps-status").textContent = obs?.lat != null ? "Position enregistrée." : "";
+    $("#form-error").hidden = true;
+    $("#btn-delete").hidden = !obs;
+    $("#btn-save").textContent = obs ? "Enregistrer les modifications" : "Enregistrer la fiche";
+
+    showPhoto(null);
+    if (obs?.hasPhoto) {
+      const blob = await DB.getPhoto(obs.id);
+      if (blob) showPhoto(blob);
+    }
+    show("form");
+  }
+
+  $("#obs-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const d = state.draft;
+    const errors = [];
+    if (!d.group) errors.push("Choisissez un groupe (poisson, crabe…).");
+    if (!d.certitude) errors.push("Indiquez votre certitude sur l'identification.");
+    const lat = numOrNull($("#f-lat").value);
+    const lon = numOrNull($("#f-lon").value);
+    if ((lat === null) !== (lon === null)) errors.push("Indiquez la latitude et la longitude, ou aucune des deux.");
+    if (lat !== null && (lat < -90 || lat > 90 || lon < -180 || lon > 180)) errors.push("La position saisie n'est pas valide.");
+    if (errors.length) {
+      const box = $("#form-error");
+      box.innerHTML = errors.map(esc).join("<br>");
+      box.hidden = false;
+      box.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+
+    const id = state.editing ? state.editing.id : uid();
+    const hadPhoto = !!state.editing?.hasPhoto;
+    const hasPhoto = !!state.photoBlob || (hadPhoto && !state.photoRemoved);
+    const isPeche = d.mode === "peche";
+    const isPlongee = d.mode === "plongee";
+
+    const obs = {
+      id,
+      createdAt: state.editing?.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      role: state.role,
+      mode: d.mode,
+      datetime: $("#f-datetime").value || localDatetimeValue(),
+      lat,
+      lon,
+      gpsAccuracy: lat === null ? null : d.gpsAccuracy ?? null,
+      profondeur: numOrNull($("#f-profondeur").value),
+      group: d.group,
+      speciesId: d.speciesId || null,
+      idMethod: d.speciesId ? d.idMethod || "liste" : "groupe seulement",
+      certitude: d.certitude,
+      nombre: numOrNull($("#f-nombre").value),
+      hasPhoto,
+      repereTaille: hasPhoto && $("#f-repere").checked,
+      notes: $("#f-notes").value.trim(),
+      // plongée
+      temperatureEau: isPlongee ? numOrNull($("#f-temperature").value) : null,
+      typeFond: isPlongee ? $("#f-fond").value : "",
+      comportement: isPlongee ? $("#f-comportement").value : "",
+      // pêche
+      longueurCm: isPeche ? numOrNull($("#f-longueur").value) : null,
+      poidsG: isPeche ? numOrNull($("#f-poids").value) : null,
+      methodePeche: isPeche ? d.methodePeche || "" : "",
+      devenir: isPeche ? d.devenir || "" : "",
+      dureePecheMin: isPeche ? numOrNull($("#f-duree").value) : null,
+      nombreEngins: isPeche ? numOrNull($("#f-engins").value) : null,
+    };
+
+    const before = Scoring.carnet(await DB.allObservations());
+    if (state.photoBlob) await DB.putPhoto(id, state.photoBlob);
+    else if (!hasPhoto && hadPhoto) await DB.deletePhoto(id);
+    await DB.putObservation(obs);
+    const after = Scoring.carnet(await DB.allObservations());
+
+    const b = Scoring.breakdown(obs);
+    const sp = obs.speciesId && SPECIES_BY_ID[obs.speciesId];
+    let msg;
+    if (b.protected) {
+      msg = "Fiche enregistrée. Espèce protégée : aucun point, mais merci, cette observation compte beaucoup pour les chercheurs.";
+    } else {
+      const gained = after.total - before.total;
+      const isNew = sp && !before.perSpecies[obs.speciesId];
+      msg = `Fiche enregistrée${state.editing ? "" : ` · <strong>+${gained} pts</strong>`}`;
+      if (isNew) msg += `<br>Nouvelle espèce dans votre carnet : ${esc(sp.fr)} !`;
+      if (!obs.hasPhoto) msg += `<br><span class="small">Astuce : une photo avec un repère de taille rapporte plus.</span>`;
+    }
+    toast(msg, 4500);
+    show("list");
+  });
+
+  $("#btn-delete").addEventListener("click", async () => {
+    if (!state.editing) return;
+    if (!window.confirm("Supprimer définitivement cette fiche ?")) return;
+    await DB.deleteObservation(state.editing.id);
+    toast("Fiche supprimée.");
+    show("list");
+  });
+
+  // ---------- Questionnaire d'identification ----------
+  function openIdentify() {
+    state.identify = { group: state.draft.group, shape: null, query: "" };
+    $("#identify-search").value = "";
+    $("#identify-modal").hidden = false;
+    renderIdentify();
+  }
+
+  function closeIdentify() {
+    $("#identify-modal").hidden = true;
+  }
+
+  $("#btn-identify").addEventListener("click", openIdentify);
+  $("#identify-close").addEventListener("click", closeIdentify);
+  $("#identify-back").addEventListener("click", () => {
+    const s = state.identify;
+    if (s.query) {
+      s.query = "";
+      $("#identify-search").value = "";
+    } else if (s.shape) s.shape = null;
+    else if (s.group) s.group = null;
+    else return closeIdentify();
+    renderIdentify();
+  });
+  $("#identify-search").addEventListener("input", (e) => {
+    state.identify.query = e.target.value.trim();
+    renderIdentify();
+  });
+
+  function normalize(s) {
+    return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  }
+
+  function speciesCard(sp) {
+    return `<button type="button" class="card sp-card" data-pick="${sp.id}">
+      <div class="sp-name"><strong>${esc(sp.fr)}</strong> ${speciesBadges(sp)}</div>
+      <div class="muted small"><em>${esc(sp.sci)}</em></div>
+      <div class="small">${esc(sp.hint)}</div>
+    </button>`;
+  }
+
+  function renderIdentify() {
+    const s = state.identify;
+    const body = $("#identify-body");
+    let html = "";
+    if (s.query) {
+      const q = normalize(s.query);
+      const res = SPECIES.filter((sp) => normalize(sp.fr).includes(q) || normalize(sp.sci).includes(q));
+      $("#identify-title").textContent = "Recherche";
+      html = res.length ? res.map(speciesCard).join("") : `<p class="muted">Aucune espèce trouvée dans la liste.</p>`;
+      body.innerHTML = html;
+      s.method = "liste";
+      return;
+    }
+    if (!s.group) {
+      $("#identify-title").textContent = "1. Quel groupe ?";
+      html = `<div class="choice-grid">${GROUPS.map((g) => `<button type="button" class="choice" data-g="${g.id}"><span class="big">${g.icon}</span>${esc(g.label)}</button>`).join("")}</div>`;
+    } else if (s.group === "poisson" && !s.shape) {
+      $("#identify-title").textContent = "2. Quelle forme ?";
+      html = FISH_SHAPES.map((f) => `<button type="button" class="card option" data-shape="${f.id}">${esc(f.label)}</button>`).join("");
+    } else {
+      const list = SPECIES.filter((sp) => sp.group === s.group && (!s.shape || sp.shape === s.shape));
+      $("#identify-title").textContent = s.group === "poisson" ? "3. Laquelle ressemble le plus ?" : "2. Laquelle ressemble le plus ?";
+      html = list.map(speciesCard).join("");
+      html += `<button type="button" class="card option" data-none="1">Aucune ne correspond / je ne suis pas sûr → garder seulement le groupe</button>`;
+      html += `<p class="muted small">Liste de départ limitée (${SPECIES.length} espèces). Si votre animal n'y est pas, gardez le groupe et décrivez-le dans les notes.</p>`;
+    }
+    s.method = "questionnaire guidé";
+    body.innerHTML = html;
+  }
+
+  $("#identify-body").addEventListener("click", (e) => {
+    const s = state.identify;
+    const g = e.target.closest("[data-g]");
+    const shape = e.target.closest("[data-shape]");
+    const pick = e.target.closest("[data-pick]");
+    const none = e.target.closest("[data-none]");
+    if (g) {
+      s.group = g.dataset.g;
+      renderIdentify();
+    } else if (shape) {
+      s.shape = shape.dataset.shape;
+      renderIdentify();
+    } else if (pick) {
+      const sp = SPECIES_BY_ID[pick.dataset.pick];
+      state.draft.speciesId = sp.id;
+      state.draft.group = sp.group;
+      state.draft.idMethod = s.method;
+      renderGroupChips();
+      renderSelectedSpecies();
+      closeIdentify();
+    } else if (none) {
+      state.draft.group = s.group;
+      state.draft.speciesId = null;
+      state.draft.idMethod = "groupe seulement";
+      renderGroupChips();
+      renderSelectedSpecies();
+      closeIdentify();
+    }
+  });
+
+  // ---------- Carnet ----------
+  function renderRules() {
+    const P = Scoring.POINTS;
+    $("#rules-list").innerHTML = [
+      `Chaque fiche : +${P.fiche}`,
+      `Photo : +${P.photo} · avec un repère de taille : +${P.repere} de plus`,
+      `Position : +${P.position} · profondeur : +${P.profondeur}`,
+      `Longueur mesurée (pêche) ou température de l'eau (plongée) : +${P.mesure}`,
+      `Première fiche d'une espèce : +${P.nouvelleEspece}`,
+      `Une prise relâchée, une prise gardée et une simple observation valent exactement pareil.`,
+      `Votre certitude ne change pas les points : dire « incertain » ou « je ne sais pas » est toujours bienvenu.`,
+      `Les espèces protégées ne rapportent jamais de point. Observez-les sans les prélever.`,
+      `Médailles : 🥉 notée · 🥈 avec photo · 🥇 fiche complète (photo + repère + position + profondeur + mesure).`,
+    ]
+      .map((t) => `<li>${esc(t)}</li>`)
+      .join("");
+  }
+
+  const MEDAL_ICON = { bronze: "🥉", argent: "🥈", or: "🥇", protegee: "🛡️" };
+
+  async function renderCarnet() {
+    const c = Scoring.carnet(await DB.allObservations());
+    const found = Object.keys(c.perSpecies).length;
+    $("#carnet-count").textContent = `${found} / ${SPECIES.length}`;
+    $("#carnet-points").textContent = c.total;
+    renderRules();
+    $("#carnet-groups").innerHTML = GROUPS.map((g) => {
+      const list = SPECIES.filter((sp) => sp.group === g.id);
+      const n = list.filter((sp) => c.perSpecies[sp.id]).length;
+      return `<h3 class="group-title">${g.icon} ${esc(g.label)} <span class="muted small">${n}/${list.length}</span></h3>
+        <div class="carnet-grid">${list
+          .map((sp) => {
+            const e = c.perSpecies[sp.id];
+            const m = Scoring.medal(sp.id, e);
+            return `<div class="carnet-card ${e ? "found" : ""} ${sp.protected ? "is-protected" : ""}" title="${esc(m ? m.label : "Pas encore observée")}">
+              <div class="medal">${m ? MEDAL_ICON[m.id] : "·"}</div>
+              <div class="sp-name">${esc(sp.fr)}</div>
+              <div class="muted tiny"><em>${esc(sp.sci)}</em></div>
+              <div class="tags">${speciesBadges(sp)}</div>
+              ${e ? `<div class="tiny">${e.count} fiche${e.count > 1 ? "s" : ""}</div>` : ""}
+            </div>`;
+          })
+          .join("")}</div>`;
+    }).join("");
+  }
+
+  // ---------- Réglages ----------
+  async function renderSettings() {
+    setSeg("settings-role", state.role);
+    $("#settings-precision").value = String(state.precision);
+    const obs = await DB.allObservations();
+    const photos = obs.filter((o) => o.hasPhoto).length;
+    $("#export-summary").textContent = `${obs.length} fiche${obs.length > 1 ? "s" : ""}, dont ${photos} avec photo.`;
+    $("#species-total").textContent = SPECIES.length;
+    $("#app-version").textContent = APP_VERSION;
+  }
+
+  $("#settings-role").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-role]");
+    if (!b) return;
+    state.role = b.dataset.role;
+    await DB.setSetting("role", state.role);
+    setSeg("settings-role", state.role);
+    toast("Profil mis à jour.");
+  });
+
+  $("#settings-precision").addEventListener("change", async (e) => {
+    state.precision = Number(e.target.value);
+    await DB.setSetting("precision", state.precision);
+    toast("Préférence enregistrée.");
+  });
+
+  function exportOptions() {
+    const labels = { 0.01: "1 km", 0.05: "5 km", 0.1: "10 km" };
+    return { step: state.precision, label: labels[state.precision] || "" };
+  }
+
+  $("#btn-export-csv").addEventListener("click", async () => {
+    const obs = await DB.allObservations();
+    if (!obs.length) return toast("Aucune fiche à exporter.");
+    await Exporter.exportCSV(obs, exportOptions());
+  });
+
+  $("#btn-export-zip").addEventListener("click", async () => {
+    const obs = await DB.allObservations();
+    if (!obs.length) return toast("Aucune fiche à exporter.");
+    toast("Préparation du fichier…");
+    await Exporter.exportZip(obs, exportOptions());
+  });
+
+  $("#btn-wipe").addEventListener("click", async () => {
+    if (!window.confirm("Effacer toutes vos fiches et photos de ce téléphone ? Pensez à exporter avant. Cette action est définitive.")) return;
+    const obs = await DB.allObservations();
+    for (const o of obs) await DB.deleteObservation(o.id);
+    toast("Toutes les fiches ont été effacées.");
+    renderSettings();
+  });
+
+  // ---------- Hors ligne ----------
+  function updateOnline() {
+    $("#offline-badge").hidden = navigator.onLine;
+  }
+  window.addEventListener("online", updateOnline);
+  window.addEventListener("offline", updateOnline);
+
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+
+  // Demande au navigateur de ne pas effacer les données en cas de manque de place.
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+  // ---------- Démarrage ----------
+  (async () => {
+    updateOnline();
+    state.role = await DB.getSetting("role");
+    const p = await DB.getSetting("precision");
+    if (p !== undefined) state.precision = p;
+    show(state.role ? "list" : "onboarding");
+  })();
+})();

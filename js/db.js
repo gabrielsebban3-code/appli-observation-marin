@@ -1,0 +1,59 @@
+/*
+ * Stockage local sur le téléphone (IndexedDB).
+ * Rien n'est envoyé sur Internet : les données ne quittent l'appareil
+ * que lorsque l'utilisateur exporte un fichier lui-même.
+ */
+const DB = (() => {
+  const NAME = "observations-marines";
+  const VERSION = 1;
+  let dbPromise = null;
+
+  function open() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve, reject) => {
+      const req = indexedDB.open(NAME, VERSION);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains("observations")) {
+          db.createObjectStore("observations", { keyPath: "id" });
+        }
+        if (!db.objectStoreNames.contains("photos")) {
+          db.createObjectStore("photos"); // clé = id de l'observation, valeur = Blob
+        }
+        if (!db.objectStoreNames.contains("settings")) {
+          db.createObjectStore("settings");
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    return dbPromise;
+  }
+
+  async function tx(store, mode, fn) {
+    const db = await open();
+    return new Promise((resolve, reject) => {
+      const t = db.transaction(store, mode);
+      const s = t.objectStore(store);
+      const result = fn(s);
+      t.oncomplete = () => resolve(result && "result" in result ? result.result : result);
+      t.onerror = () => reject(t.error);
+      t.onabort = () => reject(t.error);
+    });
+  }
+
+  return {
+    allObservations: () => tx("observations", "readonly", (s) => s.getAll()),
+    getObservation: (id) => tx("observations", "readonly", (s) => s.get(id)),
+    putObservation: (o) => tx("observations", "readwrite", (s) => s.put(o)),
+    deleteObservation: async (id) => {
+      await tx("observations", "readwrite", (s) => s.delete(id));
+      await tx("photos", "readwrite", (s) => s.delete(id));
+    },
+    getPhoto: (id) => tx("photos", "readonly", (s) => s.get(id)),
+    putPhoto: (id, blob) => tx("photos", "readwrite", (s) => s.put(blob, id)),
+    deletePhoto: (id) => tx("photos", "readwrite", (s) => s.delete(id)),
+    getSetting: (k) => tx("settings", "readonly", (s) => s.get(k)),
+    setSetting: (k, v) => tx("settings", "readwrite", (s) => s.put(v, k)),
+  };
+})();
