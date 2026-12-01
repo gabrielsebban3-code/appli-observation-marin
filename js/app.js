@@ -156,9 +156,10 @@
       canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(img.src);
       const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.85));
-      return blob || file;
+      return blob || null;
     } catch {
-      return file;
+      // On ne garde jamais le fichier d'origine : il contient souvent la position GPS exacte.
+      return null;
     }
   }
 
@@ -174,6 +175,17 @@
     if (view === "carnet") renderCarnet();
     if (view === "settings") renderSettings();
   }
+
+  $("#btn-top").addEventListener("click", () => {
+    if (!$("#view-form").hidden) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+    } else {
+      // Revient à la saisie sans effacer ce qui était déjà rempli.
+      if (state.draft) show("form");
+      else openForm(null);
+    }
+  });
 
   document.addEventListener("click", (e) => {
     const go = e.target.closest("[data-go]");
@@ -254,7 +266,25 @@
     $$("[data-only]").forEach((el) => (el.hidden = el.dataset.only !== state.draft.mode));
   }
 
+  // Ce que « longueur » veut dire selon l'animal, pour des mesures comparables.
+  const LENGTH_TYPE = {
+    poisson: ["Longueur totale", "du museau au bout de la queue"],
+    crabe: ["Largeur de carapace", "au plus large"],
+    crevette: ["Longueur totale", "du rostre au bout de la queue"],
+    langouste_homard: ["Longueur de carapace", "de l'œil au bord arrière de la carapace"],
+    cephalopode: ["Longueur du manteau", "sans les bras"],
+    autre: ["Longueur totale", ""],
+  };
+  // Au-delà, c'est presque sûrement une faute de frappe (thon rouge : jusqu'à 3 m environ).
+  const LENGTH_MAX = { poisson: 400, crabe: 40, crevette: 40, langouste_homard: 80, cephalopode: 150, autre: 60 };
+  function updateLengthLabel() {
+    const t = LENGTH_TYPE[state.draft.group] || ["Longueur", ""];
+    const lbl = $("label[for=f-longueur]");
+    if (lbl) lbl.innerHTML = `${esc(t[0])}${t[1] ? `<span class="lbl-sub">${esc(t[1])}</span>` : ""}`;
+  }
+
   function renderGroupChips() {
+    updateLengthLabel();
     $("#group-chips").innerHTML = GROUPS.map(
       (g) => `<button type="button" class="chip ${state.draft.group === g.id ? "on" : ""}" data-group="${g.id}">${Drawings.forGroup(g.id)}<span>${esc(g.label)}</span></button>`
     ).join("");
@@ -280,13 +310,20 @@
   // Liste rapide : un toucher sur une espèce suffit.
   function renderSpeciesQuick() {
     const q = normalize($("#species-filter").value.trim());
-    const list = SPECIES.filter(
+    let list = SPECIES.filter(
       (sp) => (q ? normalize(sp.fr).includes(q) || normalize(sp.sci).includes(q) : sp.group === state.draft.group)
     );
-    $("#species-quick").innerHTML = list.length
-      ? list
-          .map((sp) => `<button type="button" class="sp-row" data-quick="${sp.id}">${refPhoto(sp, "row")}<span class="sp-row-txt"><span class="fr">${esc(sp.fr)} ${speciesBadges(sp)}</span><span class="latin">${esc(sp.sci)}</span></span></button>`)
-          .join("")
+    const row = (sp) => `<button type="button" class="sp-row" data-quick="${sp.id}">${refPhoto(sp, "row")}<span class="sp-row-txt"><span class="fr">${esc(sp.fr)} ${speciesBadges(sp)}</span><span class="latin">${esc(sp.sci)}</span></span></button>`;
+    let recentHtml = "";
+    if (!q) {
+      const recent = (state.recent || []).map((id) => SPECIES_BY_ID[id]).filter((sp) => sp && sp.group === state.draft.group);
+      if (recent.length) {
+        recentHtml = `<p class="quick-head">Vos espèces récentes</p>${recent.map(row).join("")}<p class="quick-head">Toutes les espèces</p>`;
+        list = list.filter((sp) => !recent.includes(sp));
+      }
+    }
+    $("#species-quick").innerHTML = list.length || recentHtml
+      ? recentHtml + list.map(row).join("")
       : `<p class="hint" style="padding:0 12px 6px">Aucune espèce de la liste ne correspond.</p>
          ${q ? `<button type="button" class="btn-link other-add" data-other="1">Noter « ${esc($("#species-filter").value.trim())} » comme autre espèce</button>` : ""}`;
   }
@@ -356,7 +393,10 @@
   $("#f-photo").addEventListener("change", async (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    state.photoBlob = await resizePhoto(file);
+    const blob = await resizePhoto(file);
+    e.target.value = "";
+    if (!blob) return toast("Cette photo n'a pas pu être lue. Essayez-en une autre.");
+    state.photoBlob = blob;
     state.photoRemoved = false;
     showPhoto(state.photoBlob);
     e.target.value = "";
@@ -448,6 +488,10 @@
       ? { ...obs }
       : { mode: defaultMode, group: null, speciesId: null, idMethod: null, certitude: null, methodePeche: null, devenir: null, gpsAccuracy: null };
 
+    // Espèces notées récemment (8 au plus, la plus récente d'abord).
+    const past = (await DB.allObservations()).filter((o) => o.speciesId).sort((a, b) => (b.datetime || "").localeCompare(a.datetime || ""));
+    state.recent = [...new Set(past.map((o) => o.speciesId))].slice(0, 8);
+
     setSeg("mode-seg", state.draft.mode);
     applyMode();
     renderGroupChips();
@@ -498,6 +542,20 @@
     const lon = numOrNull($("#f-lon").value);
     if ((lat === null) !== (lon === null)) errors.push("Indiquez la latitude et la longitude, ou aucune des deux.");
     if (lat !== null && (lat < -90 || lat > 90 || lon < -180 || lon > 180)) errors.push("La position saisie n'est pas valide.");
+    // Valeurs impossibles (souvent une faute de frappe : 300 au lieu de 30).
+    const BOUNDS = [
+      ["#f-profondeur", 0, 1000, "La profondeur doit être entre 0 et 1000 m."],
+      ["#f-longueur", 0.1, LENGTH_MAX[d.group] || 400, `${(LENGTH_TYPE[d.group] || ["Longueur"])[0]} : au plus ${LENGTH_MAX[d.group] || 400} cm pour ce groupe. Vérifiez la valeur et l'unité (cm).`],
+      ["#f-poids", 1, 700000, "Le poids doit être en grammes, entre 1 g et 700 kg."],
+      ["#f-temperature", 0, 35, "La température de l'eau doit être entre 0 et 35 °C."],
+      ["#f-nombre", 1, 100000, "Le nombre d'individus doit être d'au moins 1."],
+    ];
+    for (const [id, min, max, msg] of BOUNDS) {
+      const el = $(id);
+      if (!el || el.closest("[hidden]")) continue;
+      const v = numOrNull(el.value);
+      if (v !== null && (v < min || v > max)) errors.push(msg);
+    }
     if (errors.length) {
       const box = $("#form-error");
       box.innerHTML = errors.map(esc).join("<br>");
@@ -538,6 +596,7 @@
       comportement: isPlongee ? $("#f-comportement").value : "",
       // pêche
       longueurCm: isPeche ? numOrNull($("#f-longueur").value) : null,
+      typeLongueur: isPeche && numOrNull($("#f-longueur").value) != null ? (LENGTH_TYPE[d.group] || ["Longueur"])[0] : "",
       poidsG: isPeche ? numOrNull($("#f-poids").value) : null,
       methodePeche: isPeche ? d.methodePeche || "" : "",
       devenir: isPeche ? d.devenir || "" : "",

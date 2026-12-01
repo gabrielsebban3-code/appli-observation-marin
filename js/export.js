@@ -50,12 +50,13 @@ const Exporter = (() => {
     ["certitude_identification", (o) => o.certitude || ""],
     ["methode_identification", (o) => o.idMethod || ""],
     ["autre_espece_a_verifier", (o) => (o.speciesId ? "" : o.autreEspece || "")],
-    ["verifiable_sur_photo", (o) => (o.hasPhoto ? "oui" : "non")],
+    ["photo_jointe", (o) => (o.hasPhoto ? "oui" : "non")],
     ["type_sortie", (o) => MODE_LABEL[o.mode] || ""],
     ["temperature_eau_c", (o) => val(o.temperatureEau)],
     ["type_fond", (o) => o.typeFond || ""],
     ["comportement", (o) => o.comportement || ""],
     ["longueur_cm", (o) => val(o.longueurCm)],
+    ["type_longueur", (o) => (o.longueurCm != null ? o.typeLongueur || "" : "")],
     ["poids_g", (o) => val(o.poidsG)],
     ["methode_peche", (o) => o.methodePeche || ""],
     ["devenir", (o) => o.devenir || ""],
@@ -86,7 +87,9 @@ const Exporter = (() => {
   }
 
   function csvCell(v) {
-    const s = String(v ?? "");
+    let s = String(v ?? "");
+    // Texte libre commençant par = + - @ : Excel l'exécuterait comme une formule.
+    if (/^[=+\-@\t\r]/.test(s) && isNaN(Number(s))) s = "'" + s;
     return /[",;\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
 

@@ -32,7 +32,9 @@ WoRMS, chacune avec une photo de référence (téléchargée automatiquement à 
 première ouverture pour marcher hors réseau). **À valider par un spécialiste.**
 Si l'espèce n'est pas dans la liste, l'utilisateur peut écrire son nom : il est
 exporté dans la colonne `autre_espece_a_verifier`. La colonne
-`verifiable_sur_photo` dit si la fiche a une photo prise par l'utilisateur.
+`photo_jointe` dit si la fiche a une photo prise par l'utilisateur (ce n'est pas
+un jugement de qualité), et `type_longueur` dit ce qui a été mesuré
+(longueur totale, largeur de carapace, longueur du manteau…).
 Détails et limites : [docs/SOURCES.md](docs/SOURCES.md).
 
 ## Mettre en ligne (GitHub Pages)

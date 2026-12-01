@@ -14,14 +14,14 @@
   --paper: #f6efe2;        /* papier crème */
   --sheet: #fffaf1;        /* page des sections */
   --ink: #22303a;          /* texte : 11,8:1 sur --paper */
-  --muted: #5a5f63;        /* texte secondaire : 5,6:1 */
+  --muted: #4b5054;        /* texte secondaire : environ 7:1, lisible au soleil */
   --rule: #ddd1bb;
   --rule-soft: #ece3d2;
   --navy: #0f4c5c;         /* titres, sélection : 8,3:1 */
   --navy-soft: #e2ece9;
   --track: #efe6d6;        /* fond des choix */
-  --save: #b8482a;         /* terre cuite, bouton Enregistrer seulement : 4,9:1 avec --save-ink */
-  --save-dark: #8f3720;
+  --save: #9c3a1f;         /* terre cuite, bouton Enregistrer seulement : environ 6,5:1 avec --save-ink */
+  --save-dark: #742a16;
   --save-ink: #fdf6ea;
   --protected: #1e6b3a;
   --radius: 10px;
@@ -59,11 +59,12 @@ em, .latin { font-family: var(--serif); font-style: italic; font-weight: 400; fo
   padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
   overflow: hidden;
 }
-.topbar-art { position: absolute; right: 8px; top: 0; height: 100%; width: 120px; color: var(--navy); pointer-events: none; }
+.topbar-art-btn { position: absolute; z-index: 2; right: 8px; top: 0; height: 100%; width: 120px; min-height: 48px; padding: 0; border: 0; background: none; color: var(--navy); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.topbar-art { display: block; width: 100%; height: 100%; pointer-events: none; }
 .topbar-row { padding-right: 120px; }
 .topbar-row { position: relative; display: flex; align-items: center; justify-content: space-between; max-width: 640px; margin: 0 auto; min-height: 40px; }
 .topbar h1 { font-size: 1.55rem; margin: 0; letter-spacing: -.005em; font-weight: 640; }
-.badge { font-size: .8rem; font-weight: 600; padding: 3px 8px; border: 1px solid var(--navy); border-radius: var(--radius); color: var(--navy); background: var(--paper); }
+.badge { font-size: .875rem; font-weight: 600; padding: 3px 8px; border: 1px solid var(--navy); border-radius: var(--radius); color: var(--navy); background: var(--paper); }
 
 main { max-width: 640px; margin: 0 auto; padding: 12px 16px; }
 
@@ -81,7 +82,7 @@ main { max-width: 640px; margin: 0 auto; padding: 12px 16px; }
 }
 
 .lbl { display: block; font-family: var(--serif); font-style: italic; font-size: 1rem; color: var(--muted); margin: 16px 0 6px; font-variation-settings: "SOFT" 100; }
-.hint { font-size: .85rem; color: var(--muted); margin: 6px 0 0; }
+.hint { font-size: .9rem; color: var(--muted); margin: 6px 0 0; }
 
 /* Relevé automatique (date, position) : un toucher pour corriger */
 .readout {
@@ -191,7 +192,7 @@ textarea { resize: vertical; min-height: 96px; }
 .other-add { display: block; margin: 0 12px 12px; text-align: left; }
 .note { margin: 8px 0 0; font-size: .9rem; }
 
-.tag { display: inline-block; font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 6px; vertical-align: middle; text-transform: uppercase; letter-spacing: .04em; border: 1px solid currentColor; }
+.tag { display: inline-block; font-size: .8rem; font-weight: 700; padding: 1px 7px; border-radius: 6px; vertical-align: middle; text-transform: uppercase; letter-spacing: .04em; border: 1px solid currentColor; }
 .tag-protected { color: var(--protected); }
 .tag-alien { color: var(--navy); }
 
@@ -207,7 +208,7 @@ details.more summary::before { content: "+"; display: inline-block; width: 1.4em
 details.more[open] summary::before { content: "–"; }
 
 .check { display: flex; gap: 12px; align-items: center; min-height: 48px; margin-top: 4px; }
-.check input { width: 24px; height: 24px; accent-color: var(--navy); border-radius: 6px; }
+.check input { width: 30px; height: 30px; flex: none; accent-color: var(--navy); border-radius: 6px; }
 
 .photo-zone {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center;
@@ -249,7 +250,7 @@ details.more[open] summary::before { content: "–"; }
 }
 .tabbar button {
   flex: 1; min-height: var(--tabbar-h); background: none; border: 0; border-top: 3px solid transparent;
-  font: inherit; font-size: .8rem; font-weight: 700; color: var(--muted); cursor: pointer;
+  font: inherit; font-size: .875rem; font-weight: 700; color: var(--muted); cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
 }
 .tabbar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -296,7 +297,7 @@ ul.plain li { margin-bottom: 6px; }
 .choice .drawing.big { width: 64px; height: 32px; margin: 0 auto 6px; color: var(--navy); }
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
 .obs-title { font-weight: 600; }
-.obs-meta { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.obs-meta { font-size: .875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .aphia { font-size: .75rem; color: var(--muted); border: 1px solid var(--rule); border-radius: 2px; padding: 0 5px; font-variant-numeric: tabular-nums; }
 
 /* ---------- Carnet (structure inchangée, couleurs adaptées au fond clair) ---------- */
@@ -399,3 +400,21 @@ input[type=number], input[type=datetime-local], .medal-legend, .hint {
 .sp-card-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .sp-card .hint-txt { margin-top: 4px; }
 .credit { display: inline-block; margin-top: 6px; font-size: .75rem; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- Retour au toucher (revue du 2026-12-02) ---------- */
+.lbl-sub { display: block; font-family: var(--sans); font-style: normal; font-size: .85rem; color: var(--muted); }
+.quick-head { margin: 0; padding: 10px 14px 4px; font-family: var(--serif); font-style: italic; font-size: .95rem; color: var(--muted); font-variation-settings: "SOFT" 100; }
+.check { cursor: pointer; }
+button, .sp-row, .chip, .btn, .btn-save, .photo-zone, .seg button, .tabbar button {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .1s ease-out, background-color .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+button:active, .photo-zone:active { transform: scale(.97); }
+.sp-row:active, .chip:not(.on):active, .btn:active, .seg button:not(.on):active, .tabbar button:active { background-color: var(--track); }
+.btn-save:active { background-color: var(--save-dark); }
+.topbar-art-btn:active { transform: scale(.94); }
+.sp-row:active { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+  button:active, .photo-zone:active, .topbar-art-btn:active { transform: none; }
+}
