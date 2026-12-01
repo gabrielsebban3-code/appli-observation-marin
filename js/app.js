@@ -106,6 +106,32 @@
     setTimeout(close, 6000);
   }
 
+  // Photo de référence (Wikimedia Commons) ; à défaut, le dessin de la forme.
+  function refPhoto(sp, cls = "") {
+    const ph = typeof PHOTOS !== "undefined" && PHOTOS[sp.id];
+    if (!ph) return `<span class="ref-photo is-drawing ${cls}">${Drawings.forSpecies(sp)}</span>`;
+    return `<span class="ref-photo ${cls}"><img src="${ph.thumb}" alt="" loading="lazy" decoding="async" data-sp="${sp.id}"></span>`;
+  }
+
+  function photoCredit(sp) {
+    const ph = typeof PHOTOS !== "undefined" && PHOTOS[sp.id];
+    if (!ph) return "";
+    return `<a class="credit" href="${ph.page}" target="_blank" rel="noopener">Photo : ${esc(ph.author || "voir Wikimedia Commons")} · ${esc(ph.license)}</a>`;
+  }
+
+  // Si une photo ne charge pas (hors ligne avant la première visite), on montre le dessin.
+  document.addEventListener(
+    "error",
+    (e) => {
+      const img = e.target;
+      if (!(img instanceof HTMLImageElement) || !img.dataset.sp) return;
+      const box = img.parentElement;
+      box.classList.add("is-drawing");
+      box.innerHTML = Drawings.forSpecies(SPECIES_BY_ID[img.dataset.sp]);
+    },
+    true
+  );
+
   function speciesBadges(sp) {
     if (!sp) return "";
     let b = "";
@@ -259,7 +285,7 @@
     );
     $("#species-quick").innerHTML = list.length
       ? list
-          .map((sp) => `<button type="button" class="sp-row" data-quick="${sp.id}"><span class="fr">${esc(sp.fr)} ${speciesBadges(sp)}</span><span class="latin">${esc(sp.sci)}</span></button>`)
+          .map((sp) => `<button type="button" class="sp-row" data-quick="${sp.id}">${refPhoto(sp, "row")}<span class="sp-row-txt"><span class="fr">${esc(sp.fr)} ${speciesBadges(sp)}</span><span class="latin">${esc(sp.sci)}</span></span></button>`)
           .join("")
       : `<p class="hint" style="padding:0 12px 12px">Aucune espèce de la liste ne correspond.</p>`;
   }
@@ -289,7 +315,7 @@
     }
     const change = `<button type="button" class="btn-link change" id="btn-change-species">Changer</button>`;
     if (sp) {
-      box.innerHTML = `${change}<span class="fr">${esc(sp.fr)}</span><span class="latin">${esc(sp.sci)}</span>
+      box.innerHTML = `${change}<div class="sel-main">${refPhoto(sp, "sel")}<div><span class="fr">${esc(sp.fr)}</span><span class="latin">${esc(sp.sci)}</span></div></div>
         ${speciesBadges(sp) ? `<div class="meta">${speciesBadges(sp)}</div>` : ""}
         ${sp.protected ? `<p class="note protected">Espèce protégée : ne la prélevez pas. L'observer et la photographier est très utile, mais cette fiche ne rapporte aucun point.</p>` : ""}
         ${sp.alien ? `<p class="note alien">Espèce non indigène en Méditerranée : votre signalement intéresse beaucoup les chercheurs.</p>` : ""}`;
@@ -569,11 +595,15 @@
   }
 
   function speciesCard(sp) {
-    return `<button type="button" class="card sp-card" data-pick="${sp.id}" style="${gc(sp.group)}">
-      <div class="sp-name">${esc(sp.fr)} ${speciesBadges(sp)}</div>
-      <div class="muted small"><span class="latin">${esc(sp.sci)}</span> · <span class="aphia">WoRMS ${sp.aphia}</span></div>
-      <div class="small">${esc(sp.hint)}</div>
-    </button>`;
+    return `<div class="card sp-card">
+      <button type="button" class="sp-card-pick" data-pick="${sp.id}">
+        ${refPhoto(sp, "card")}
+        <span class="sp-name">${esc(sp.fr)} ${speciesBadges(sp)}</span>
+        <span class="latin">${esc(sp.sci)}</span>
+        <span class="small hint-txt">${esc(sp.hint)}</span>
+      </button>
+      ${photoCredit(sp)}
+    </div>`;
   }
 
   function renderIdentify() {
@@ -745,6 +775,25 @@
     const obs = await DB.allObservations();
     if (!obs.length) return toast("Aucune fiche à exporter.");
     await Exporter.exportCSV(obs, exportOptions());
+  });
+
+  $("#btn-photos-offline").addEventListener("click", async () => {
+    const status = $("#photos-offline-status");
+    const urls = Object.values(PHOTOS).map((p) => p.thumb);
+    let ok = 0;
+    status.textContent = `Téléchargement… 0 / ${urls.length}`;
+    for (const u of urls) {
+      try {
+        // Passe par le service worker, qui garde chaque photo en cache.
+        await fetch(u, { mode: "no-cors" });
+        ok++;
+      } catch (e) {
+        /* photo indisponible : on continue */
+      }
+      status.textContent = `Téléchargement… ${ok} / ${urls.length}`;
+    }
+    status.textContent =
+      ok === urls.length ? `Les ${ok} photos sont disponibles hors ligne.` : `${ok} photos sur ${urls.length} téléchargées. Réessayez avec une meilleure connexion.`;
   });
 
   $("#btn-export-zip").addEventListener("click", async () => {

@@ -284,6 +284,12 @@
         <p class="muted small">Le fichier CSV s'ouvre dans Excel ou LibreOffice. Ses colonnes suivent le standard Darwin Core utilisé par les bases de données de biodiversité. Envoyez-le vous-même au laboratoire ou à l'association de votre choix.</p>
       </div>
       <div class="card">
+        <h3>Photos de référence pour la mer</h3>
+        <p class="muted small">Les photos qui aident à reconnaître les espèces viennent de Wikimedia Commons. Téléchargez-les une fois avec du réseau (quelques Mo) pour les avoir en mer sans connexion.</p>
+        <button class="btn btn-block" id="btn-photos-offline">Télécharger les photos</button>
+        <p class="hint" id="photos-offline-status"></p>
+      </div>
+      <div class="card">
         <h3>À propos</h3>
         <p class="small">Cette appli est un outil de collecte : elle n'analyse rien et ne tire aucune conclusion. L'analyse reste aux scientifiques.</p>
         <p class="small">Liste d'espèces de départ (<span id="species-total"></span> espèces), noms scientifiques vérifiés dans le registre mondial WoRMS. <strong>Liste encore à valider par un spécialiste.</strong></p>
@@ -324,6 +330,7 @@
   <script src="js/scoring.js"></script>
   <script src="js/export.js"></script>
   <script src="js/drawings.js"></script>
+  <script src="js/photos.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
