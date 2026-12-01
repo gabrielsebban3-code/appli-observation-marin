@@ -793,23 +793,51 @@
     await Exporter.exportCSV(obs, exportOptions());
   });
 
+  // Photos de référence : rangées dans le même cache que celui du service
+  // worker, pour être visibles en mer. Lancé tout seul à l'ouverture si le
+  // téléphone a du réseau, et depuis le bouton des Réglages.
+  const PHOTO_CACHE = "photos-v1";
+  let photoJob = null;
+  function cachePhotos(onProgress) {
+    if (photoJob) return photoJob;
+    photoJob = (async () => {
+      const urls = Object.values(PHOTOS).map((p) => p.thumb);
+      if (!("caches" in window)) return { ok: 0, total: urls.length };
+      const cache = await caches.open(PHOTO_CACHE);
+      let ok = 0;
+      let i = 0;
+      const worker = async () => {
+        while (i < urls.length) {
+          const u = urls[i++];
+          try {
+            if (!(await cache.match(u))) {
+              const res = await fetch(u, { mode: "no-cors" });
+              if (res.ok || res.type === "opaque") await cache.put(u, res);
+              else throw new Error("photo indisponible");
+            }
+            ok++;
+          } catch (e) {
+            /* photo indisponible : on continue */
+          }
+          if (onProgress) onProgress(ok, urls.length);
+        }
+      };
+      await Promise.all([1, 2, 3, 4].map(worker));
+      await DB.setSetting("photosCached", ok);
+      return { ok, total: urls.length };
+    })().finally(() => (photoJob = null));
+    return photoJob;
+  }
+
+  function photoStatusText(ok, total) {
+    return ok === total ? `Les ${ok} photos sont disponibles hors ligne.` : `${ok} photos sur ${total} disponibles hors ligne. Réessayez avec une meilleure connexion.`;
+  }
+
   $("#btn-photos-offline").addEventListener("click", async () => {
     const status = $("#photos-offline-status");
-    const urls = Object.values(PHOTOS).map((p) => p.thumb);
-    let ok = 0;
-    status.textContent = `Téléchargement… 0 / ${urls.length}`;
-    for (const u of urls) {
-      try {
-        // Passe par le service worker, qui garde chaque photo en cache.
-        await fetch(u, { mode: "no-cors" });
-        ok++;
-      } catch (e) {
-        /* photo indisponible : on continue */
-      }
-      status.textContent = `Téléchargement… ${ok} / ${urls.length}`;
-    }
-    status.textContent =
-      ok === urls.length ? `Les ${ok} photos sont disponibles hors ligne.` : `${ok} photos sur ${urls.length} téléchargées. Réessayez avec une meilleure connexion.`;
+    status.textContent = "Téléchargement…";
+    const r = await cachePhotos((ok, total) => (status.textContent = `Téléchargement… ${ok} / ${total}`));
+    status.textContent = photoStatusText(r.ok, r.total);
   });
 
   $("#btn-export-zip").addEventListener("click", async () => {
@@ -861,5 +889,13 @@
     $("#privacy-note").hidden = !!(await DB.getSetting("privacySeen"));
     updateLevel(Scoring.carnet(await DB.allObservations()).total);
     openForm(null);
+    // Photos de référence : téléchargées dès la première ouverture avec réseau.
+    const cached = (await DB.getSetting("photosCached")) || 0;
+    if (navigator.onLine && cached < Object.keys(PHOTOS).length) {
+      cachePhotos().then((r) => {
+        const st = $("#photos-offline-status");
+        if (st) st.textContent = photoStatusText(r.ok, r.total);
+      });
+    }
   })();
 })();

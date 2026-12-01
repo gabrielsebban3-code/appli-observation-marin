@@ -50,6 +50,7 @@ const Exporter = (() => {
     ["certitude_identification", (o) => o.certitude || ""],
     ["methode_identification", (o) => o.idMethod || ""],
     ["autre_espece_a_verifier", (o) => (o.speciesId ? "" : o.autreEspece || "")],
+    ["verifiable_sur_photo", (o) => (o.hasPhoto ? "oui" : "non")],
     ["type_sortie", (o) => MODE_LABEL[o.mode] || ""],
     ["temperature_eau_c", (o) => val(o.temperatureEau)],
     ["type_fond", (o) => o.typeFond || ""],

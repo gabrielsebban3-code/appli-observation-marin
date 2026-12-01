@@ -2,7 +2,7 @@
 
 Une photo par espèce, prise sur Wikimedia Commons. Pour chacune, la licence et l'auteur ont été lus dans l'API Commons le 2026-12-01. Toutes sont sous licence libre (domaine public, CC0, CC BY, CC BY-SA ou « libre d’usage ») : l'appli affiche l'auteur et la licence sous chaque photo, avec un lien vers sa page.
 
-Les photos ne sont pas copiées dans l'appli : elles sont chargées depuis Wikimedia quand le téléphone a du réseau, puis gardées en cache. Le bouton « Télécharger les photos » des Réglages les récupère toutes d'un coup avant une sortie.
+Les photos ne sont pas copiées dans l'appli : elles sont chargées depuis Wikimedia quand le téléphone a du réseau, puis gardées en cache. Elles sont toutes téléchargées automatiquement à la première ouverture avec réseau ; le bouton des Réglages permet de relancer le téléchargement.
 
 Choix de la photo : image principale de l'espèce dans Wikidata, sinon un fichier Commons dont le titre nomme l'espèce (photographe naturaliste ou institut comme l'Ifremer ou le MNHN de préférence). Quelques espèces n'ont qu'une illustration ancienne ou une photo de spécimen. Elle n'a pas été vérifiée par un spécialiste : à faire relire, comme les noms français.
 
@@ -159,6 +159,6 @@ Choix de la photo : image principale de l'espèce dans Wikidata, sinon un fichie
 | *Todarodes sagittatus* | Dariozo | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Todarodes_sagittatus.jpg) |
 | *Sepiola rondeletii* | Comingio Merculiano (illustration) | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Sepiola_rondeleti_(Merculiano).jpg) |
 
-Sans photo pour l'instant (le dessin de la forme s'affiche à la place) : *Pempheris rhomboidea*, *Pisa chiragra*, *Scyllarus pygmaeus*. Aucune photo libre clairement identifiée n'a été trouvée sur Commons.
+Les trois espèces pour lesquelles aucune photo libre n'a été trouvée (*Pempheris rhomboidea*, *Pisa chiragra*, *Scyllarus pygmaeus*) ont été retirées de la liste.
 
 Écartées : pour *Scorpaena porcus* et *Stephanolepis diaspros*, l'image de Wikidata montrait une autre espèce (*Scorpaena notata*, *Aluterus monoceros*) ; une autre photo a été choisie.

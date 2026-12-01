@@ -185,9 +185,6 @@ const SPECIES = [
   { sci: "Siganus rivulatus", aphia: 127045, fr: "Sigan marbré", group: "poisson", shape: "ovale",
     hint: "Comme le sigan sombre mais plus clair, fines lignes dorées ondulées sur le flanc.",
     alien: true, alienSource: ALIEN_LIT },
-  { sci: "Pempheris rhomboidea", aphia: 310134, fr: "Poisson-hachette", group: "poisson", shape: "ovale",
-    hint: "Petit poisson cuivré à gros œil, longue nageoire anale, en bancs dans les grottes.",
-    alien: true, alienSource: ALIEN_LIT },
   { sci: "Sargocentron rubrum", aphia: 126400, fr: "Poisson-écureuil rayé", group: "poisson", shape: "ovale",
     hint: "Rouge à bandes argentées horizontales, gros yeux, épine sur l'opercule.",
     alien: true, alienSource: ALIEN_LIT },
@@ -302,8 +299,6 @@ const SPECIES = [
     hint: "Carapace rectangulaire, très longues pinces fines chez le mâle, fonds vaseux." },
   { sci: "Paromola cuvieri", aphia: 107264, fr: "Crabe porteur (paromole)", group: "crabe",
     hint: "Grand crabe rouge des profondeurs, pattes arrière tenant parfois un objet sur le dos." },
-  { sci: "Pisa chiragra", aphia: 1726055, fr: "Crabe lisse", group: "crabe",
-    hint: "Araignée rouge à carapace bosselée et pattes noueuses." },
 
   // ---------- Crevettes ----------
   { sci: "Palaemon serratus", aphia: 107616, fr: "Crevette rose (bouquet)", group: "crevette",
@@ -347,8 +342,6 @@ const SPECIES = [
     hint: "Rose orangé, longues pinces fines, fonds vaseux profonds." },
   { sci: "Palinurus mauritanicus", aphia: 107704, fr: "Langouste rose", group: "langouste_homard",
     hint: "Langouste rose pâle à taches blanches, des fonds plus profonds." },
-  { sci: "Scyllarus pygmaeus", aphia: 107712, fr: "Cigale naine", group: "langouste_homard",
-    hint: "Toute petite cigale (quelques centimètres), sous les pierres." },
 
   // ---------- Autres crustacés ----------
   { sci: "Squilla mantis", aphia: 136137, fr: "Squille (galère)", group: "autre",

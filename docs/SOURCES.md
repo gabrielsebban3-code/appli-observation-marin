@@ -4,7 +4,7 @@ Vérifications faites le **1er décembre 2026**.
 
 ## Noms scientifiques : WoRMS
 
-Les 153 noms scientifiques de `js/species.js` ont été vérifiés dans le
+Les 150 noms scientifiques de `js/species.js` ont été vérifiés dans le
 **World Register of Marine Species (WoRMS)**, la référence mondiale des noms
 d'espèces marines : https://www.marinespecies.org
 
@@ -19,7 +19,6 @@ d'espèces marines : https://www.marinespecies.org
   service AphiaRecordsByNames de WoRMS). Noms corrigés pour suivre WoRMS :
   - *Symphodus melanocercus* → **Centrolabrus melanocercus** (AphiaID 1022907) ;
   - *Liocarcinus depurator* → **Polybius depurator** (AphiaID 1750291) ;
-  - *Lissa chiragra* → **Pisa chiragra** (AphiaID 1726055) ;
   - *Marsupenaeus japonicus* : affiché **Penaeus japonicus** (AphiaID 1809214),
     comme pour la caramote.
 
@@ -33,7 +32,7 @@ de distribution : *Callinectes sapidus* (crabe bleu), *Portunus segnis*,
 Deuxième lot : statut tiré de la littérature sur les espèces lessepsiennes
 (arrivées de la mer Rouge par le canal de Suez) ou introduites, **pas encore
 vérifié dans WoRMS** (champ `alienSource` dans `js/species.js`) : *Siganus
-rivulatus*, *Pempheris rhomboidea*, *Sargocentron rubrum*, *Parupeneus
+rivulatus*, *Sargocentron rubrum*, *Parupeneus
 forsskali*, *Stephanolepis diaspros*, *Torquigener flavimaculosus*, *Pterois
 volitans*, *Penaeus japonicus*. À confirmer.
 
@@ -54,7 +53,7 @@ périodes, zones). Elle dit seulement « espèce protégée, ne la prélevez pas
 
 ## Ce qui reste à valider (honnêtement)
 
-- **Liste complète** : 153 espèces, choisies parmi les plus courantes en
+- **Liste complète** : 150 espèces, choisies parmi les plus courantes en
   plongée et à la pêche, plus les principales espèces non indigènes. Le choix
   des espèces n'a pas été fait par un biologiste : à valider avec un labo ou
   une association partenaire.
@@ -63,6 +62,10 @@ périodes, zones). Elle dit seulement « espèce protégée, ne la prélevez pas
   protection n'a pas été vérifié dans une source officielle ; elles seront
   ajoutées avec le bon statut une fois vérifié. En attendant, l'utilisateur
   peut écrire leur nom dans « autre espèce ».
+- **Espèces retirées faute de photo libre** : *Pempheris rhomboidea*
+  (poisson-hachette), *Pisa chiragra* (crabe lisse), *Scyllarus pygmaeus*
+  (cigale naine). Sans photo de référence, le risque de mauvaise
+  identification est trop grand ; elles passent par « autre espèce ».
 - **Pterois volitans / Pterois miles** : très difficiles à distinguer sur photo.
   Les deux sont dans la liste ; la fiche invite à faire départager par un
   spécialiste.
