@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Observations marines</title>
   <meta name="description" content="Notez en 30 secondes ce que vous avez vu ou pêché en Méditerranée, pour les chercheurs.">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#041626">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -13,8 +13,16 @@
 </head>
 <body>
   <header class="topbar">
-    <h1 id="view-title">Observations marines</h1>
-    <span id="offline-badge" class="badge" hidden>Hors ligne</span>
+    <div class="topbar-row">
+      <h1 id="view-title">Observations marines</h1>
+      <span class="row" style="margin:0">
+        <span id="offline-badge" class="badge" hidden>Hors ligne</span>
+        <span id="level-chip" class="level-chip" hidden></span>
+      </span>
+    </div>
+    <svg class="wave" viewBox="0 0 1200 20" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 10 Q 75 0 150 10 T 300 10 T 450 10 T 600 10 T 750 10 T 900 10 T 1050 10 T 1200 10 V20 H0Z" fill="#2ee6c5" opacity=".35"/>
+    </svg>
   </header>
 
   <main id="app">
@@ -46,6 +54,17 @@
 
     <!-- Liste des fiches -->
     <section id="view-list" class="view" hidden>
+      <div class="card" id="list-stats">
+        <div class="stats-strip">
+          <div><div class="stat" id="stat-fiches">0</div><div class="muted tiny">fiches</div></div>
+          <div><div class="stat glow" id="stat-especes">0</div><div class="muted tiny">espèces</div></div>
+          <div><div class="stat sun" id="stat-points">0</div><div class="muted tiny">points</div></div>
+        </div>
+        <div class="level">
+          <div class="level-row"><strong id="level-name"></strong><span class="muted mono" id="level-next"></span></div>
+          <div class="bar"><span id="level-bar" style="width:0%"></span></div>
+        </div>
+      </div>
       <div id="list-empty" class="card center" hidden>
         <p class="big">🐠</p>
         <p>Aucune fiche pour l'instant.</p>
@@ -204,7 +223,7 @@
           <div class="muted small">espèces dans votre carnet</div>
         </div>
         <div>
-          <div class="stat" id="carnet-points">0</div>
+          <div class="stat sun" id="carnet-points">0</div>
           <div class="muted small">points</div>
         </div>
       </div>
@@ -270,6 +289,7 @@
     </div>
   </div>
 
+  <div id="celebrate" class="celebrate" hidden></div>
   <div id="toast" class="toast" hidden></div>
 
   <nav class="tabbar" id="tabbar" hidden>

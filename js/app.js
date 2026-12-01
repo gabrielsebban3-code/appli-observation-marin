@@ -62,6 +62,48 @@
     toastTimer = setTimeout(() => (t.hidden = true), ms);
   }
 
+  function groupOf(id) {
+    return GROUPS.find((g) => g.id === id);
+  }
+  function gc(groupId) {
+    return `--gc: var(--g-${groupId || "autre"})`;
+  }
+
+  function updateLevel(points) {
+    const L = Scoring.level(points);
+    const chip = $("#level-chip");
+    chip.textContent = `Niv. ${L.rank} · ${L.name}`;
+    chip.hidden = false;
+    $("#level-name").textContent = `Niveau ${L.rank} · ${L.name}`;
+    $("#level-next").textContent = L.next ? `${points} / ${L.next.min} pts` : `${points} pts`;
+    $("#level-bar").style.width = `${Math.round(L.progress * 100)}%`;
+  }
+
+  function celebrate(sp, points) {
+    const box = $("#celebrate");
+    const g = groupOf(sp.group);
+    box.style.cssText = gc(sp.group);
+    let bubbles = "";
+    for (let i = 0; i < 18; i++) {
+      const size = 8 + Math.random() * 26;
+      bubbles += `<span class="bubble" style="left:${Math.random() * 100}%;width:${size}px;height:${size}px;animation-duration:${2.5 + Math.random() * 3}s;animation-delay:${Math.random() * 1.2}s;--dx:${(Math.random() - 0.5) * 80}px"></span>`;
+    }
+    box.innerHTML = `${bubbles}
+      <div class="reveal">
+        <div class="kicker">Nouvelle espèce au carnet</div>
+        <div class="art">${g ? g.icon : "❔"}</div>
+        <div class="sp-fr">${esc(sp.fr)}</div>
+        <div class="latin muted">${esc(sp.sci)}</div>
+        <div style="margin-top:6px"><span class="aphia">WoRMS ${sp.aphia}</span> ${speciesBadges(sp)}</div>
+        <div class="pts">+${points} pts</div>
+        <div class="muted tiny" style="margin-top:8px">Touchez pour continuer</div>
+      </div>`;
+    box.hidden = false;
+    const close = () => { box.hidden = true; box.innerHTML = ""; box.removeEventListener("click", close); };
+    box.addEventListener("click", close);
+    setTimeout(close, 6000);
+  }
+
   function speciesBadges(sp) {
     if (!sp) return "";
     let b = "";
@@ -124,6 +166,11 @@
   // ---------- Liste ----------
   async function renderList() {
     const obs = (await DB.allObservations()).sort((a, b) => (b.datetime || "").localeCompare(a.datetime || ""));
+    const c = Scoring.carnet(obs);
+    $("#stat-fiches").textContent = obs.length;
+    $("#stat-especes").textContent = Object.keys(c.perSpecies).length;
+    $("#stat-points").textContent = c.total;
+    updateLevel(c.total);
     $("#list-empty").hidden = obs.length > 0;
     const box = $("#list-items");
     box.innerHTML = "";
@@ -132,11 +179,13 @@
       const g = GROUPS.find((x) => x.id === o.group);
       const el = document.createElement("button");
       el.className = "card obs-item";
+      el.style.cssText = gc(o.group);
       el.innerHTML = `
         <div class="thumb">${o.hasPhoto ? "" : esc(g?.icon || "❔")}</div>
         <div class="obs-text">
           <div class="obs-title">${esc(sp ? sp.fr : (g ? g.label + " (espèce inconnue)" : "Observation"))} ${speciesBadges(sp)}</div>
-          <div class="muted small">${sp ? `<em>${esc(sp.sci)}</em> · ` : ""}${o.mode === "peche" ? "🎣 pêche" : "🤿 plongée"} · ${esc(formatDate(o.datetime))}</div>
+          ${sp ? `<div class="latin muted small">${esc(sp.sci)}</div>` : ""}
+          <div class="obs-meta">${o.mode === "peche" ? "🎣 PÊCHE" : "🤿 PLONGÉE"} · ${esc(formatDate(o.datetime))}${o.profondeur != null ? ` · ${o.profondeur} m` : ""}</div>
         </div>`;
       el.addEventListener("click", () => openForm(o));
       box.appendChild(el);
@@ -199,8 +248,10 @@
     const box = $("#species-selected");
     const sp = state.draft.speciesId && SPECIES_BY_ID[state.draft.speciesId];
     if (sp) {
-      box.className = "species-selected";
-      box.innerHTML = `<strong>${esc(sp.fr)}</strong> <em class="muted">${esc(sp.sci)}</em> ${speciesBadges(sp)}
+      box.className = "species-selected specimen";
+      box.style.cssText = gc(sp.group);
+      box.innerHTML = `<div class="sp-fr">${esc(sp.fr)}</div><div class="sp-sci">${esc(sp.sci)}</div>
+        <div style="margin-top:4px"><span class="aphia">WoRMS ${sp.aphia}</span> ${speciesBadges(sp)}</div>
         ${sp.protected ? `<p class="note protected">Espèce protégée : ne la prélevez pas. L'observer et la photographier est très utile, mais cette fiche ne rapporte aucun point.</p>` : ""}
         ${sp.alien ? `<p class="note alien">Espèce non indigène en Méditerranée : votre signalement intéresse beaucoup les chercheurs.</p>` : ""}`;
     } else if (state.draft.idMethod === "groupe seulement") {
@@ -393,8 +444,10 @@
       if (isNew) msg += `<br>Nouvelle espèce dans votre carnet : ${esc(sp.fr)} !`;
       if (!obs.hasPhoto) msg += `<br><span class="small">Astuce : une photo avec un repère de taille rapporte plus.</span>`;
     }
-    toast(msg, 4500);
     show("list");
+    const isNewSp = sp && !b.protected && !before.perSpecies[obs.speciesId];
+    if (isNewSp && !state.editing) celebrate(sp, after.total - before.total);
+    else toast(msg, 4500);
   });
 
   $("#btn-delete").addEventListener("click", async () => {
@@ -439,9 +492,9 @@
   }
 
   function speciesCard(sp) {
-    return `<button type="button" class="card sp-card" data-pick="${sp.id}">
-      <div class="sp-name"><strong>${esc(sp.fr)}</strong> ${speciesBadges(sp)}</div>
-      <div class="muted small"><em>${esc(sp.sci)}</em></div>
+    return `<button type="button" class="card sp-card" data-pick="${sp.id}" style="${gc(sp.group)}">
+      <div class="sp-name">${esc(sp.fr)} ${speciesBadges(sp)}</div>
+      <div class="muted small"><span class="latin">${esc(sp.sci)}</span> · <span class="aphia">WoRMS ${sp.aphia}</span></div>
       <div class="small">${esc(sp.hint)}</div>
     </button>`;
   }
@@ -531,21 +584,28 @@
     const found = Object.keys(c.perSpecies).length;
     $("#carnet-count").textContent = `${found} / ${SPECIES.length}`;
     $("#carnet-points").textContent = c.total;
+    updateLevel(c.total);
     renderRules();
     $("#carnet-groups").innerHTML = GROUPS.map((g) => {
       const list = SPECIES.filter((sp) => sp.group === g.id);
       const n = list.filter((sp) => c.perSpecies[sp.id]).length;
-      return `<h3 class="group-title">${g.icon} ${esc(g.label)} <span class="muted small">${n}/${list.length}</span></h3>
+      return `<h3 class="group-title" style="${gc(g.id)}">${g.icon} ${esc(g.label)} <span class="muted small mono">${n}/${list.length}</span>
+          <span class="bar"><span style="width:${Math.round((n / list.length) * 100)}%;background:var(--gc)"></span></span></h3>
         <div class="carnet-grid">${list
           .map((sp) => {
             const e = c.perSpecies[sp.id];
             const m = Scoring.medal(sp.id, e);
-            return `<div class="carnet-card ${e ? "found" : ""} ${sp.protected ? "is-protected" : ""}" title="${esc(m ? m.label : "Pas encore observée")}">
-              <div class="medal">${m ? MEDAL_ICON[m.id] : "·"}</div>
-              <div class="sp-name">${esc(sp.fr)}</div>
-              <div class="muted tiny"><em>${esc(sp.sci)}</em></div>
-              <div class="tags">${speciesBadges(sp)}</div>
-              ${e ? `<div class="tiny">${e.count} fiche${e.count > 1 ? "s" : ""}</div>` : ""}
+            const num = String(SPECIES.indexOf(sp) + 1).padStart(3, "0");
+            return `<div class="carnet-card ${e ? "found" : ""} ${m && m.id === "or" ? "gold" : ""} ${sp.protected ? "is-protected" : ""}" style="${gc(sp.group)}" title="${esc(m ? m.label : "Pas encore observée")}">
+              <div class="art">${g.icon}</div>
+              <span class="num">N° ${num}</span>
+              ${m ? `<span class="medal">${MEDAL_ICON[m.id]}</span>` : ""}
+              <div class="body">
+                <div class="sp-name">${esc(sp.fr)}</div>
+                <div class="latin">${esc(sp.sci)}</div>
+                <div class="tags">${speciesBadges(sp)}</div>
+                ${e ? `<div class="tiny mono">${e.count} fiche${e.count > 1 ? "s" : ""} · ${esc(m.label)}</div>` : `<div class="tiny mono">À découvrir</div>`}
+              </div>
             </div>`;
           })
           .join("")}</div>`;
@@ -624,6 +684,7 @@
     state.role = await DB.getSetting("role");
     const p = await DB.getSetting("precision");
     if (p !== undefined) state.precision = p;
+    if (state.role) updateLevel(Scoring.carnet(await DB.allObservations()).total);
     show(state.role ? "list" : "onboarding");
   })();
 })();

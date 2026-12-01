@@ -80,5 +80,24 @@ const Scoring = (() => {
     return { id: "bronze", label: "Notée" };
   }
 
-  return { POINTS, breakdown, carnet, medal, isProtected, isComplete };
+  // Niveaux : seulement de la progression personnelle (pas de classement).
+  const LEVELS = [
+    { min: 0, name: "Moussaillon" },
+    { min: 15, name: "Matelot" },
+    { min: 40, name: "Observateur" },
+    { min: 80, name: "Naturaliste" },
+    { min: 150, name: "Biologiste de terrain" },
+    { min: 300, name: "Océanographe" },
+  ];
+
+  function level(points) {
+    let i = 0;
+    while (i + 1 < LEVELS.length && points >= LEVELS[i + 1].min) i++;
+    const cur = LEVELS[i];
+    const next = LEVELS[i + 1] || null;
+    const progress = next ? (points - cur.min) / (next.min - cur.min) : 1;
+    return { name: cur.name, rank: i + 1, next, progress };
+  }
+
+  return { POINTS, LEVELS, breakdown, carnet, medal, level, isProtected, isComplete };
 })();
