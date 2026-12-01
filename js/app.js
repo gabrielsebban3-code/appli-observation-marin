@@ -212,7 +212,7 @@
       el.innerHTML = `
         <div class="thumb">${o.hasPhoto ? "" : o.speciesId && SPECIES_BY_ID[o.speciesId] ? Drawings.forSpecies(SPECIES_BY_ID[o.speciesId]) : Drawings.forGroup(o.group)}</div>
         <div class="obs-text">
-          <div class="obs-title">${esc(sp ? sp.fr : (g ? g.label + " (espèce inconnue)" : "Observation"))} ${speciesBadges(sp)}</div>
+          <div class="obs-title">${esc(sp ? sp.fr : o.autreEspece ? o.autreEspece + " (à vérifier)" : (g ? g.label + " (espèce inconnue)" : "Observation"))} ${speciesBadges(sp)}</div>
           ${sp ? `<div class="latin muted small">${esc(sp.sci)}</div>` : ""}
           <div class="obs-meta">${o.mode === "peche" ? "🎣 PÊCHE" : "🤿 PLONGÉE"} · ${esc(formatDate(o.datetime))}${o.profondeur != null ? ` · ${o.profondeur} m` : ""}</div>
         </div>`;
@@ -287,11 +287,19 @@
       ? list
           .map((sp) => `<button type="button" class="sp-row" data-quick="${sp.id}">${refPhoto(sp, "row")}<span class="sp-row-txt"><span class="fr">${esc(sp.fr)} ${speciesBadges(sp)}</span><span class="latin">${esc(sp.sci)}</span></span></button>`)
           .join("")
-      : `<p class="hint" style="padding:0 12px 12px">Aucune espèce de la liste ne correspond.</p>`;
+      : `<p class="hint" style="padding:0 12px 6px">Aucune espèce de la liste ne correspond.</p>
+         ${q ? `<button type="button" class="btn-link other-add" data-other="1">Noter « ${esc($("#species-filter").value.trim())} » comme autre espèce</button>` : ""}`;
   }
 
   $("#species-filter").addEventListener("input", renderSpeciesQuick);
   $("#species-quick").addEventListener("click", (e) => {
+    if (e.target.closest("[data-other]")) {
+      state.draft.speciesId = null;
+      state.draft.idMethod = "groupe seulement";
+      state.draft.autreEspece = $("#species-filter").value.trim();
+      renderSelectedSpecies();
+      return;
+    }
     const b = e.target.closest("[data-quick]");
     if (!b) return;
     const sp = SPECIES_BY_ID[b.dataset.quick];
@@ -320,9 +328,16 @@
         ${sp.protected ? `<p class="note protected">Espèce protégée : ne la prélevez pas. L'observer et la photographier est très utile, mais cette fiche ne rapporte aucun point.</p>` : ""}
         ${sp.alien ? `<p class="note alien">Espèce non indigène en Méditerranée : votre signalement intéresse beaucoup les chercheurs.</p>` : ""}`;
     } else if (unknown) {
-      box.innerHTML = `${change}<span class="fr">Espèce non identifiée</span><span class="latin" style="font-style:normal">Seul le groupe sera enregistré. C'est mieux qu'une espèce devinée.</span>`;
+      box.innerHTML = `${change}<span class="fr">${state.draft.autreEspece ? "Autre espèce" : "Espèce non identifiée"}</span><span class="latin" style="font-style:normal">Le groupe est enregistré. C'est mieux qu'une espèce devinée.</span>
+        <label class="other-lbl" for="f-autre-espece">Vous pensez à une espèce absente de la liste ? (facultatif)</label>
+        <input id="f-autre-espece" type="text" autocomplete="off" placeholder="Nom commun ou scientifique" value="${esc(state.draft.autreEspece || "")}">
+        <p class="hint">Ce nom sera transmis marqué « à vérifier ».</p>`;
     }
   }
+
+  $("#species-selected").addEventListener("input", (e) => {
+    if (e.target.id === "f-autre-espece") state.draft.autreEspece = e.target.value;
+  });
 
   $("#species-selected").addEventListener("click", (e) => {
     if (!e.target.closest("#btn-change-species")) return;
@@ -511,6 +526,7 @@
       group: d.group,
       speciesId: d.speciesId || null,
       idMethod: d.speciesId ? d.idMethod || "liste" : "groupe seulement",
+      autreEspece: d.speciesId ? "" : (d.autreEspece || "").trim(),
       certitude: d.certitude,
       nombre: numOrNull($("#f-nombre").value),
       hasPhoto,
@@ -630,7 +646,7 @@
       $("#identify-title").textContent = s.group === "poisson" ? "3. Laquelle ressemble le plus ?" : "2. Laquelle ressemble le plus ?";
       html = list.map(speciesCard).join("");
       html += `<button type="button" class="card option" data-none="1">Aucune ne correspond / je ne suis pas sûr → garder seulement le groupe</button>`;
-      html += `<p class="muted small">Liste de départ limitée (${SPECIES.length} espèces). Si votre animal n'y est pas, gardez le groupe et décrivez-le dans les notes.</p>`;
+      html += `<p class="muted small">Liste de ${SPECIES.length} espèces courantes. Si votre animal n'y est pas, gardez le groupe : vous pourrez écrire le nom auquel vous pensez.</p>`;
     }
     s.method = "questionnaire guidé";
     body.innerHTML = html;

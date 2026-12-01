@@ -97,7 +97,7 @@ main { max-width: 640px; margin: 0 auto; padding: 12px 16px; }
 .where-edit .lbl:first-child { margin-top: 4px; }
 
 /* ---------- Champs ---------- */
-input[type=number], input[type=datetime-local], input[type=search], select, textarea {
+input[type=number], input[type=datetime-local], input[type=search], input[type=text], select, textarea {
   width: 100%; min-height: 48px;
   font: inherit; font-size: 17px;
   padding: 10px 12px;
@@ -147,7 +147,6 @@ textarea { resize: vertical; min-height: 96px; }
 /* Groupes : 3 puis 2, sans trou */
 .group-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .group-grid .chip { grid-column: span 2; }
-.group-grid .chip:nth-child(n+4) { grid-column: span 3; }
 .chip {
   min-height: 76px; padding: 6px 4px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -187,6 +186,9 @@ textarea { resize: vertical; min-height: 96px; }
 .species-selected .latin { display: block; color: var(--ink); }
 .species-selected .meta { font-size: .8rem; color: var(--muted); margin-top: 4px; }
 .species-selected .change { float: right; min-height: 32px; padding: 0; }
+.species-selected .other-lbl { display: block; margin: 12px 0 4px; font-size: .9rem; color: var(--ink); }
+.species-selected .hint { margin: 4px 0 0; }
+.other-add { display: block; margin: 0 12px 12px; text-align: left; }
 .note { margin: 8px 0 0; font-size: .9rem; }
 
 .tag { display: inline-block; font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 6px; vertical-align: middle; text-transform: uppercase; letter-spacing: .04em; border: 1px solid currentColor; }

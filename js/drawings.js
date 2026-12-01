@@ -1,7 +1,8 @@
 /*
  * Dessins au trait (style carnet de terrain), sans emoji.
  * Chaque silhouette suit la forme utilisée par le questionnaire
- * d'identification (FISH_SHAPES), ou le groupe pour les crustacés.
+ * d'identification (FISH_SHAPES), la forme des céphalopodes (poulpe,
+ * seiche, calmar), ou le groupe pour les crustacés.
  * Trait : currentColor. Remplissage léger : var(--fill, none).
  */
 const Drawings = (() => {
@@ -46,6 +47,37 @@ const Drawings = (() => {
       <path d="M64 13 L70 6 L74 15 M60 52 L66 58 L70 50 M28 32 L23 33"/>
       <circle class="dot" cx="52" cy="38" r="1.6"/><circle class="dot" cx="62" cy="30" r="1.6"/><circle class="dot" cx="66" cy="42" r="1.6"/><circle class="dot" cx="48" cy="46" r="1.6"/><circle class="dot" cx="56" cy="22" r="1.6"/>
       <circle class="eye" cx="40" cy="24" r="3"/>`,
+    // Poisson plat vu de dessus (sole, barbue…) : yeux du même côté, nageoire en frange
+    plat: `
+      <path class="fine" d="M15 25 C22 11 48 5 68 7 C84 9 93 16 96 25 M15 35 C22 49 48 55 68 53 C84 51 93 44 96 35"/>
+      <path class="b" d="M12 30 C12 16 38 10 60 11 C78 12 92 20 94 30 C92 40 78 48 60 49 C38 50 12 44 12 30 Z"/>
+      <path class="b" d="M94 30 L109 21 L107 30 L109 39 Z"/>
+      <path d="M14 31 Q19 33 17 37"/>
+      <path class="fine" d="M38 30 Q64 28 92 30"/>
+      <circle class="dot" cx="50" cy="22" r="1.5"/><circle class="dot" cx="66" cy="38" r="1.5"/><circle class="dot" cx="74" cy="22" r="1.5"/><circle class="dot" cx="48" cy="39" r="1.5"/>
+      <circle class="eye" cx="25" cy="22" r="2.3"/><circle class="eye" cx="31" cy="16.5" r="2.3"/>`,
+    // Poulpe : manteau arrondi, huit bras qui s'enroulent
+    poulpe: `
+      <path class="b" d="M18 24 C18 10 32 4 44 8 C55 12 58 22 54 30 C50 37 40 39 32 37 C24 35 18 31 18 24 Z"/>
+      <path d="M52 32 C64 36 76 32 86 38 C93 42 91 51 84 49 M47 37 C53 46 64 48 71 55 M41 38 C41 47 47 53 44 58 M35 38 C29 45 31 53 25 56 M55 27 C68 27 82 21 95 25 C104 28 103 38 96 36 M28 36 C20 41 12 43 8 51"/>
+      <circle class="dot" cx="62" cy="34" r="1.1"/><circle class="dot" cx="70" cy="33.5" r="1.1"/><circle class="dot" cx="78" cy="34" r="1.1"/>
+      <circle class="eye" cx="44" cy="25" r="2.4"/>`,
+    // Seiche : manteau ovale bordé d'une nageoire, bras courts
+    seiche: `
+      <path class="fine" d="M42 23 C56 11 90 9 107 23 M42 37 C56 49 90 51 107 37"/>
+      <path class="b" d="M40 30 C40 19 60 15 82 16 C98 18 108 24 108 30 C108 36 98 42 82 44 C60 45 40 41 40 30 Z"/>
+      <path class="b" d="M27 30 C27 24 33 22 40 24 L40 36 C33 38 27 36 27 30 Z"/>
+      <path d="M27 28 L12 22 M27 30 L9 30 M27 32 L12 38 M28 26 L16 16 M28 34 L16 44"/>
+      <path class="fine" d="M60 19 Q64 30 60 41 M72 18 Q76 30 72 42 M84 19 Q88 30 84 41"/>
+      <circle class="eye" cx="35" cy="28" r="2.2"/>`,
+    // Calmar : long tube, nageoires en losange à l'arrière
+    calmar: `
+      <path class="b" d="M86 25 L103 13 L111 30 L103 47 L86 35 Z"/>
+      <path class="b" d="M34 30 C34 25 44 23 60 23 L96 25 C102 27 106 29 108 30 C106 31 102 33 96 35 L60 37 C44 37 34 35 34 30 Z"/>
+      <path d="M34 27 L27 27 C23 27 23 33 27 33 L34 33"/>
+      <path d="M24 28 L7 23 M24 30 L5 30 M24 32 L7 37 M24 29 C15 24 9 17 3 15 M24 31 C15 36 9 43 3 45"/>
+      <path class="fine" d="M44 27 Q70 28 94 28"/>
+      <circle class="eye" cx="30" cy="30" r="2"/>`,
     // Poisson-flûte (tube allongé, filament à la queue)
     flute: `
       <path class="b" d="M6 31 C20 30 34 29 44 28 C64 27 82 28 96 30 L104 25 L104 37 L96 32 C82 34 64 35 44 34 C34 33 20 32 6 31 Z"/>
@@ -91,14 +123,19 @@ const Drawings = (() => {
   function forSpecies(sp, cls) {
     if (!sp) return svg("autre", cls);
     if (sp.id === "fistularia-commersonii") return svg("flute", cls);
-    if (sp.group === "poisson") return svg(sp.shape || "pleine_eau", cls);
+    if (sp.group === "poisson" || sp.group === "cephalopode") return svg(sp.shape || forGroupKey(sp.group), cls);
     return forGroup(sp.group, cls);
   }
 
+  function forGroupKey(groupId) {
+    if (groupId === "poisson") return "pleine_eau";
+    if (groupId === "cephalopode") return "poulpe";
+    if (groupId === "autre") return "groupe_autre";
+    return groupId;
+  }
+
   function forGroup(groupId, cls) {
-    if (groupId === "poisson") return svg("pleine_eau", cls);
-    if (groupId === "autre") return svg("groupe_autre", cls);
-    return svg(groupId, cls);
+    return svg(forGroupKey(groupId), cls);
   }
 
   function forShape(shapeId, cls) {

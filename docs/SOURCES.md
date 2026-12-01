@@ -4,7 +4,7 @@ Vérifications faites le **1er décembre 2026**.
 
 ## Noms scientifiques : WoRMS
 
-Les 60 noms scientifiques de `js/species.js` ont été vérifiés un par un dans le
+Les 153 noms scientifiques de `js/species.js` ont été vérifiés dans le
 **World Register of Marine Species (WoRMS)**, la référence mondiale des noms
 d'espèces marines : https://www.marinespecies.org
 
@@ -15,6 +15,13 @@ d'espèces marines : https://www.marinespecies.org
   - *Oblada melanura* → **Oblada melanurus** (nom accepté, AphiaID 1577363) ;
   - *Penaeus kerathurus* → nom valide **Penaeus (Melicertus) kerathurus**
     (AphiaID 1809195 ; l'appli affiche « Penaeus kerathurus »).
+- Deuxième lot (93 espèces ajoutées le même jour, vérifiées par lots avec le
+  service AphiaRecordsByNames de WoRMS). Noms corrigés pour suivre WoRMS :
+  - *Symphodus melanocercus* → **Centrolabrus melanocercus** (AphiaID 1022907) ;
+  - *Liocarcinus depurator* → **Polybius depurator** (AphiaID 1750291) ;
+  - *Lissa chiragra* → **Pisa chiragra** (AphiaID 1726055) ;
+  - *Marsupenaeus japonicus* : affiché **Penaeus japonicus** (AphiaID 1809214),
+    comme pour la caramote.
 
 ## Espèces non indigènes (badge « Non indigène »)
 
@@ -22,6 +29,13 @@ Marquées seulement si WoRMS les note « Alien » en Méditerranée dans ses don
 de distribution : *Callinectes sapidus* (crabe bleu), *Portunus segnis*,
 *Percnon gibbesi*, *Pterois miles*, *Siganus luridus*, *Lagocephalus sceleratus*,
 *Fistularia commersonii*.
+
+Deuxième lot : statut tiré de la littérature sur les espèces lessepsiennes
+(arrivées de la mer Rouge par le canal de Suez) ou introduites, **pas encore
+vérifié dans WoRMS** (champ `alienSource` dans `js/species.js`) : *Siganus
+rivulatus*, *Pempheris rhomboidea*, *Sargocentron rubrum*, *Parupeneus
+forsskali*, *Stephanolepis diaspros*, *Torquigener flavimaculosus*, *Pterois
+volitans*, *Penaeus japonicus*. À confirmer.
 
 ## Espèces protégées (badge « Protégée », jamais de points)
 
@@ -40,9 +54,18 @@ périodes, zones). Elle dit seulement « espèce protégée, ne la prélevez pas
 
 ## Ce qui reste à valider (honnêtement)
 
-- **Liste complète** : 60 espèces seulement, choisies parmi les plus courantes
-  en plongée et à la pêche. Le brief visait 100 à 150. À compléter et valider
-  avec un biologiste ou une association (ex. un labo partenaire).
+- **Liste complète** : 153 espèces, choisies parmi les plus courantes en
+  plongée et à la pêche, plus les principales espèces non indigènes. Le choix
+  des espèces n'a pas été fait par un biologiste : à valider avec un labo ou
+  une association partenaire.
+- **Espèces écartées volontairement** : hippocampes, mérous autres que le
+  mérou brun, requins et raies, grande nacre, datte de mer… Leur statut de
+  protection n'a pas été vérifié dans une source officielle ; elles seront
+  ajoutées avec le bon statut une fois vérifié. En attendant, l'utilisateur
+  peut écrire leur nom dans « autre espèce ».
+- **Pterois volitans / Pterois miles** : très difficiles à distinguer sur photo.
+  Les deux sont dans la liste ; la fiche invite à faire départager par un
+  spécialiste.
 - **Noms français et indices d'identification** : rédigés pour l'appli, pas tirés
   d'une base officielle. À relire par un spécialiste. L'INPN
   (https://inpn.mnhn.fr) donne les noms vernaculaires de référence en France.
@@ -58,7 +81,9 @@ périodes, zones). Elle dit seulement « espèce protégée, ne la prélevez pas
 1. Chercher le nom sur https://www.marinespecies.org et vérifier qu'il est
    « accepted ».
 2. Copier son AphiaID.
-3. Ajouter une ligne dans `js/species.js` (groupe, forme pour un poisson, indice).
-4. Si elle est protégée : ajouter `protected` **seulement** avec une source
+3. Ajouter une ligne dans `js/species.js` (groupe, forme pour un poisson ou un
+   céphalopode, indice).
+4. Ajouter sa photo (voir `docs/PHOTOS.md`).
+5. Si elle est protégée : ajouter `protected` **seulement** avec une source
    officielle, et la noter ici.
-5. Augmenter `CACHE_VERSION` dans `sw.js` pour que les téléphones se mettent à jour.
+6. Augmenter `CACHE_VERSION` dans `sw.js` pour que les téléphones se mettent à jour.

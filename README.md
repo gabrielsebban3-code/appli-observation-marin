@@ -27,7 +27,10 @@ Hors v1 : comptes, carte, classement, partage social, IA.
 
 ## Liste d'espèces
 
-60 espèces de départ, noms vérifiés dans WoRMS. **À valider par un spécialiste.**
+153 espèces (100 poissons, 45 crustacés, 8 céphalopodes), noms vérifiés dans
+WoRMS, 150 avec une photo de référence. **À valider par un spécialiste.**
+Si l'espèce n'est pas dans la liste, l'utilisateur peut écrire son nom : il est
+exporté dans la colonne `autre_espece_a_verifier`.
 Détails et limites : [docs/SOURCES.md](docs/SOURCES.md).
 
 ## Mettre en ligne (GitHub Pages)
