@@ -163,6 +163,140 @@
     }
   }
 
+  // ---------- Sorties ----------
+  // Une sortie regroupe les observations d'une même plongée ou partie de pêche.
+  // Elle est créée toute seule à la première fiche, et se ferme quand on la
+  // termine, quand on change de type de sortie, ou 6 h après la dernière fiche.
+  const SORTIE_GAP_MS = 6 * 3600 * 1000;
+
+  async function loadOpenSortie() {
+    const id = await DB.getSetting("openSortieId");
+    let s = id ? await DB.getSortie(id) : null;
+    if (s && !s.closed && Date.now() - new Date(s.last || s.debut).getTime() > SORTIE_GAP_MS) {
+      s.closed = true;
+      s.fin = s.fin || s.last || s.debut;
+      await DB.putSortie(s);
+    }
+    state.sortie = s && !s.closed ? s : null;
+    if (!state.sortie && id) await DB.setSetting("openSortieId", null);
+    return state.sortie;
+  }
+
+  async function attachToSortie(obs) {
+    let s = await loadOpenSortie();
+    const t = obs.datetime || localDatetimeValue();
+    if (s && (s.mode !== obs.mode || Math.abs(new Date(t) - new Date(s.last || s.debut)) > SORTIE_GAP_MS)) {
+      s.closed = true;
+      s.fin = s.fin || s.last || s.debut;
+      await DB.putSortie(s);
+      s = null;
+    }
+    if (!s) {
+      s = { id: uid(), mode: obs.mode, debut: t, last: t, closed: false, lat: obs.lat, lon: obs.lon, gpsAccuracy: obs.gpsAccuracy ?? null, createdAt: new Date().toISOString() };
+    } else {
+      if (t < s.debut) s.debut = t;
+      if (t > (s.last || "")) s.last = t;
+    }
+    await DB.putSortie(s);
+    await DB.setSetting("openSortieId", s.id);
+    state.sortie = s;
+    return s.id;
+  }
+
+  async function sortieCount(id) {
+    return (await DB.allObservations()).filter((o) => o.sortieId === id).length;
+  }
+
+  function hourLabel(dt) {
+    const d = new Date(dt);
+    return isNaN(d) ? "" : `${d.getHours()} h ${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+
+  async function renderSortieBar() {
+    const bar = $("#sortie-bar");
+    if (!bar) return;
+    if (state.editing) {
+      bar.hidden = true;
+      return;
+    }
+    bar.hidden = false;
+    const s = await loadOpenSortie();
+    if (s) {
+      const n = await sortieCount(s.id);
+      bar.innerHTML = `<p class="sortie-txt"><strong>Sortie en cours</strong> · ${s.mode === "peche" ? "pêche" : "plongée"} depuis ${esc(hourLabel(s.debut))} · ${n} fiche${n > 1 ? "s" : ""}</p>
+        <button type="button" class="btn small" id="btn-sortie-end">Terminer la sortie</button>`;
+    } else {
+      bar.innerHTML = `<button type="button" class="btn-link sortie-empty" id="btn-sortie-empty">Sortie terminée sans rien voir ni prendre ? La noter</button>`;
+    }
+  }
+
+  async function openSortieModal(sortie) {
+    state.sortieEdit = sortie;
+    const n = sortie.isNew ? 0 : await sortieCount(sortie.id);
+    $("#sortie-title").textContent = n ? "Terminer la sortie" : "Sortie sans observation";
+    $("#sortie-summary").textContent = n
+      ? `${n} fiche${n > 1 ? "s" : ""} dans cette sortie. Le temps passé et le matériel permettent aux chercheurs de comparer les sorties entre elles.`
+      : "Aucune fiche : la sortie sera notée « sans observation ». C'est une donnée utile, elle montre où et quand on n'a rien vu ni pris.";
+    $("#s-debut").value = sortie.debut || "";
+    $("#s-fin").value = sortie.fin || localDatetimeValue();
+    $("#s-engins").value = sortie.nombreEngins ?? "";
+    $("#s-profmax").value = sortie.profondeurMax ?? "";
+    $("#s-notes").value = sortie.notes || "";
+    $$("[data-sortie-only]").forEach((el) => (el.hidden = el.dataset.sortieOnly !== sortie.mode));
+    $("#sortie-error").hidden = true;
+    $("#sortie-modal").hidden = false;
+  }
+
+  $("#sortie-bar").addEventListener("click", async (e) => {
+    if (e.target.closest("#btn-sortie-end") && state.sortie) {
+      openSortieModal({ ...state.sortie });
+    } else if (e.target.closest("#btn-sortie-empty")) {
+      const now = new Date();
+      openSortieModal({
+        id: uid(), isNew: true, mode: state.draft.mode,
+        debut: localDatetimeValue(new Date(now.getTime() - 2 * 3600 * 1000)), fin: localDatetimeValue(now),
+        lat: numOrNull($("#f-lat").value), lon: numOrNull($("#f-lon").value), gpsAccuracy: state.draft.gpsAccuracy ?? null,
+      });
+    }
+  });
+
+  $("#sortie-cancel").addEventListener("click", () => ($("#sortie-modal").hidden = true));
+
+  $("#sortie-save").addEventListener("click", async () => {
+    const s = state.sortieEdit;
+    const debut = $("#s-debut").value;
+    const fin = $("#s-fin").value;
+    const errors = [];
+    if (!debut || !fin) errors.push("Indiquez le début et la fin de la sortie.");
+    else if (fin < debut) errors.push("La fin doit être après le début.");
+    else if (new Date(fin) - new Date(debut) > 48 * 3600 * 1000) errors.push("Une sortie dure au plus 48 h. Vérifiez les dates.");
+    const engins = numOrNull($("#s-engins").value);
+    const profMax = numOrNull($("#s-profmax").value);
+    if (s.mode === "peche" && engins !== null && (engins < 0 || engins > 500)) errors.push("Le nombre d'engins doit être entre 0 et 500.");
+    if (s.mode === "plongee" && profMax !== null && (profMax < 0 || profMax > 300)) errors.push("La profondeur maximale doit être entre 0 et 300 m.");
+    if (errors.length) {
+      $("#sortie-error").innerHTML = errors.map(esc).join("<br>");
+      $("#sortie-error").hidden = false;
+      return;
+    }
+    const saved = {
+      ...s, debut, fin, last: s.last || fin,
+      dureeMin: Math.round((new Date(fin) - new Date(debut)) / 60000),
+      nombreEngins: s.mode === "peche" ? engins : null,
+      profondeurMax: s.mode === "plongee" ? profMax : null,
+      notes: $("#s-notes").value.trim(),
+      closed: true,
+      createdAt: s.createdAt || new Date().toISOString(),
+    };
+    delete saved.isNew;
+    await DB.putSortie(saved);
+    if ((await DB.getSetting("openSortieId")) === saved.id) await DB.setSetting("openSortieId", null);
+    state.sortie = null;
+    $("#sortie-modal").hidden = true;
+    toast(s.isNew ? "Sortie sans observation enregistrée. Merci, c'est utile aussi." : "Sortie terminée et enregistrée.");
+    renderSortieBar();
+  });
+
   // ---------- Navigation ----------
   function show(view) {
     $$(".view").forEach((v) => (v.hidden = v.id !== `view-${view}`));
@@ -492,6 +626,7 @@
     const past = (await DB.allObservations()).filter((o) => o.speciesId).sort((a, b) => (b.datetime || "").localeCompare(a.datetime || ""));
     state.recent = [...new Set(past.map((o) => o.speciesId))].slice(0, 8);
 
+    renderSortieBar();
     setSeg("mode-seg", state.draft.mode);
     applyMode();
     renderGroupChips();
@@ -511,8 +646,6 @@
     f("#f-comportement", obs?.comportement);
     f("#f-longueur", obs?.longueurCm);
     f("#f-poids", obs?.poidsG);
-    f("#f-duree", obs?.dureePecheMin);
-    f("#f-engins", obs?.nombreEngins);
     f("#f-notes", obs?.notes);
     $("#f-repere").checked = !!obs?.repereTaille;
     $("#gps-status").textContent = obs?.lat != null ? "Position enregistrée." : "";
@@ -600,10 +733,13 @@
       poidsG: isPeche ? numOrNull($("#f-poids").value) : null,
       methodePeche: isPeche ? d.methodePeche || "" : "",
       devenir: isPeche ? d.devenir || "" : "",
-      dureePecheMin: isPeche ? numOrNull($("#f-duree").value) : null,
-      nombreEngins: isPeche ? numOrNull($("#f-engins").value) : null,
+      // L'effort de pêche est maintenant noté une seule fois, sur la sortie.
+      dureePecheMin: state.editing?.dureePecheMin ?? null,
+      nombreEngins: state.editing?.nombreEngins ?? null,
+      sortieId: state.editing?.sortieId || null,
     };
 
+    if (!obs.sortieId) obs.sortieId = await attachToSortie(obs);
     const before = Scoring.carnet(await DB.allObservations());
     if (state.photoBlob) await DB.putPhoto(id, state.photoBlob);
     else if (!hasPhoto && hadPhoto) await DB.deletePhoto(id);
@@ -848,8 +984,9 @@
 
   $("#btn-export-csv").addEventListener("click", async () => {
     const obs = await DB.allObservations();
-    if (!obs.length) return toast("Aucune fiche à exporter.");
-    await Exporter.exportCSV(obs, exportOptions());
+    const sorties = await DB.allSorties();
+    if (!obs.length && !sorties.length) return toast("Aucune fiche à exporter.");
+    await Exporter.exportCSV(obs, { ...exportOptions(), sorties });
   });
 
   // Photos de référence : rangées dans le même cache que celui du service
@@ -901,15 +1038,19 @@
 
   $("#btn-export-zip").addEventListener("click", async () => {
     const obs = await DB.allObservations();
-    if (!obs.length) return toast("Aucune fiche à exporter.");
+    const sorties = await DB.allSorties();
+    if (!obs.length && !sorties.length) return toast("Aucune fiche à exporter.");
     toast("Préparation du fichier…");
-    await Exporter.exportZip(obs, exportOptions());
+    await Exporter.exportZip(obs, { ...exportOptions(), sorties });
   });
 
   $("#btn-wipe").addEventListener("click", async () => {
     if (!window.confirm("Effacer toutes vos fiches et photos de ce téléphone ? Pensez à exporter avant. Cette action est définitive.")) return;
     const obs = await DB.allObservations();
     for (const o of obs) await DB.deleteObservation(o.id);
+    for (const s of await DB.allSorties()) await DB.deleteSortie(s.id);
+    await DB.setSetting("openSortieId", null);
+    state.sortie = null;
     toast("Toutes les fiches ont été effacées.");
     renderSettings();
   });

@@ -418,3 +418,13 @@ button:active, .photo-zone:active { transform: scale(.97); }
   *, *::before, *::after { transition: none !important; }
   button:active, .photo-zone:active, .topbar-art-btn:active { transform: none; }
 }
+
+/* ---------- Sortie ---------- */
+.sortie-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
+.sortie-bar:empty { display: none; }
+.sortie-txt { margin: 0; font-size: .95rem; color: var(--ink); flex: 1 1 180px; }
+.sortie-bar .btn.small { min-height: 44px; padding: 0 14px; }
+.sortie-empty { padding: 4px 0; min-height: 44px; font-weight: 600; font-size: .95rem; text-align: left; }
+#sortie-modal .unit-input { display: flex; }
+#sortie-modal .btn-block { margin-top: 16px; }
+#sortie-modal input[type=datetime-local] { width: 100%; max-width: 100%; box-sizing: border-box; }

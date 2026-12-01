@@ -5,7 +5,7 @@
  */
 const DB = (() => {
   const NAME = "observations-marines";
-  const VERSION = 1;
+  const VERSION = 2;
   let dbPromise = null;
 
   function open() {
@@ -22,6 +22,10 @@ const DB = (() => {
         }
         if (!db.objectStoreNames.contains("settings")) {
           db.createObjectStore("settings");
+        }
+        // Version 2 : les sorties (une sortie regroupe plusieurs observations).
+        if (!db.objectStoreNames.contains("sorties")) {
+          db.createObjectStore("sorties", { keyPath: "id" });
         }
       };
       req.onsuccess = () => resolve(req.result);
@@ -53,6 +57,10 @@ const DB = (() => {
     getPhoto: (id) => tx("photos", "readonly", (s) => s.get(id)),
     putPhoto: (id, blob) => tx("photos", "readwrite", (s) => s.put(blob, id)),
     deletePhoto: (id) => tx("photos", "readwrite", (s) => s.delete(id)),
+    allSorties: () => tx("sorties", "readonly", (s) => s.getAll()),
+    getSortie: (id) => tx("sorties", "readonly", (s) => s.get(id)),
+    putSortie: (o) => tx("sorties", "readwrite", (s) => s.put(o)),
+    deleteSortie: (id) => tx("sorties", "readwrite", (s) => s.delete(id)),
     getSetting: (k) => tx("settings", "readonly", (s) => s.get(k)),
     setSetting: (k, v) => tx("settings", "readwrite", (s) => s.put(v, k)),
   };

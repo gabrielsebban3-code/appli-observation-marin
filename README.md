@@ -25,6 +25,16 @@ C'est un **outil de collecte**, pas d'analyse.
 
 Hors v1 : comptes, carte, classement, partage social, IA.
 
+## Sorties
+
+Les fiches d'une même plongée ou partie de pêche sont regroupées dans une
+« sortie » (colonne `eventID`), créée toute seule à la première fiche. En fin
+de sortie, on note une seule fois l'heure de début et de fin et le nombre
+d'engins (pêche) ou la profondeur maximale (plongée). Une sortie sans rien vu
+ni pris peut être notée : elle sort dans l'export avec
+`sortie_sans_observation = oui`. Une sortie se ferme seule 6 h après la
+dernière fiche, ou si l'on passe de la pêche à la plongée.
+
 ## Liste d'espèces
 
 150 espèces (99 poissons, 43 crustacés, 8 céphalopodes), noms vérifiés dans

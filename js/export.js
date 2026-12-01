@@ -30,6 +30,7 @@ const Exporter = (() => {
   const COLUMNS = [
     // Darwin Core
     ["occurrenceID", (o) => o.id],
+    ["eventID", (o) => o.sortieId || ""],
     ["basisOfRecord", () => "HumanObservation"],
     ["eventDate", (o) => withOffset(o.datetime)],
     ["samplingProtocol", (o) => (o.mode === "peche" ? `pêche - ${o.methodePeche || "non précisé"}` : "plongée")],
@@ -61,8 +62,13 @@ const Exporter = (() => {
     ["methode_peche", (o) => o.methodePeche || ""],
     ["devenir", (o) => o.devenir || ""],
     ["repere_taille_sur_photo", (o) => (o.hasPhoto ? (o.repereTaille ? "oui" : "non") : "")],
-    ["duree_peche_min", (o) => val(o.dureePecheMin)],
-    ["nombre_engins", (o) => val(o.nombreEngins)],
+    ["sortie_debut", (o, opt) => withOffset(S(o, opt)?.debut || "")],
+    ["sortie_fin", (o, opt) => withOffset(S(o, opt)?.fin || "")],
+    ["duree_sortie_min", (o, opt) => (S(o, opt) ? val(S(o, opt).dureeMin) : val(o.dureePecheMin))],
+    ["nombre_engins", (o, opt) => (S(o, opt) ? val(S(o, opt).nombreEngins) : val(o.nombreEngins))],
+    ["profondeur_max_sortie_m", (o, opt) => val(S(o, opt)?.profondeurMax)],
+    ["sortie_terminee", (o, opt) => (S(o, opt) ? (S(o, opt).closed ? "oui" : "non (en cours)") : "")],
+    ["sortie_sans_observation", (o) => (o.isEmptySortie ? "oui" : o.sortieId ? "non" : "")],
     ["statut_espece", (o) => (sp(o)?.protected ? "protégée" : sp(o)?.alien ? "non indigène" : "")],
     ["precision_position", (o, opt) => (opt.step ? `zone ~${opt.label}` : "exacte")],
     ["version_appli", () => APP_VERSION],
@@ -93,10 +99,30 @@ const Exporter = (() => {
     return /[",;\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
 
+  function S(o, opt) {
+    return o.sortieId && opt.sortiesById ? opt.sortiesById[o.sortieId] || null : null;
+  }
+
+  // Colonnes remplies pour une sortie sans aucune observation.
+  const EMPTY_SORTIE_COLS = new Set(["eventID", "eventDate", "samplingProtocol", "decimalLatitude", "decimalLongitude",
+    "coordinateUncertaintyInMeters", "geodeticDatum", "occurrenceRemarks", "type_sortie", "sortie_debut", "sortie_fin",
+    "duree_sortie_min", "nombre_engins", "profondeur_max_sortie_m", "sortie_terminee", "sortie_sans_observation",
+    "precision_position", "version_appli"]);
+
   function toCSV(observations, opt) {
+    const sorties = opt.sorties || [];
+    opt = { ...opt, sortiesById: Object.fromEntries(sorties.map((s) => [s.id, s])) };
+    const used = new Set(observations.map((o) => o.sortieId).filter(Boolean));
+    // Une sortie terminée sans fiche devient une ligne à part (donnée d'absence).
+    const empty = sorties.filter((s) => s.closed && !used.has(s.id)).map((s) => ({
+      isEmptySortie: true, sortieId: s.id, id: "", mode: s.mode, datetime: s.debut,
+      lat: s.lat ?? null, lon: s.lon ?? null, gpsAccuracy: s.gpsAccuracy ?? null, notes: s.notes || "",
+    }));
     const rows = [COLUMNS.map(([h]) => h).join(",")];
-    const sorted = [...observations].sort((a, b) => (a.datetime || "").localeCompare(b.datetime || ""));
-    for (const o of sorted) rows.push(COLUMNS.map(([, f]) => csvCell(f(o, opt))).join(","));
+    const sorted = [...observations, ...empty].sort((a, b) => (a.datetime || "").localeCompare(b.datetime || ""));
+    for (const o of sorted) {
+      rows.push(COLUMNS.map(([h, f]) => csvCell(o.isEmptySortie && !EMPTY_SORTIE_COLS.has(h) ? "" : f(o, opt))).join(","));
+    }
     // BOM pour qu'Excel lise correctement les accents.
     return "﻿" + rows.join("\r\n") + "\r\n";
   }

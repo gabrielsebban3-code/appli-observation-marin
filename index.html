@@ -93,6 +93,7 @@
       <form id="obs-form" novalidate>
         <section class="sec">
           <h2 class="sec-title">Sortie</h2>
+          <div id="sortie-bar" class="sortie-bar"></div>
           <div class="seg seg-2" id="mode-seg" role="group" aria-label="Type de sortie">
             <button type="button" data-mode="plongee">Plongée</button>
             <button type="button" data-mode="peche">Pêche</button>
@@ -173,7 +174,7 @@
           </div>
 
           <details class="more">
-            <summary class="more-sum">Autres détails<span class="sum-hint" data-only="plongee">température, fond, comportement, notes</span><span class="sum-hint" data-only="peche">méthode, poids, effort, notes</span></summary>
+            <summary class="more-sum">Autres détails<span class="sum-hint" data-only="plongee">température, fond, comportement, notes</span><span class="sum-hint" data-only="peche">méthode, poids, notes</span></summary>
             <div data-only="plongee">
               <div class="field-row">
                 <label for="f-temperature">Température de l'eau</label>
@@ -213,14 +214,6 @@
               <div class="field-row">
                 <label for="f-poids">Poids</label>
                 <span class="unit-input"><input id="f-poids" type="number" inputmode="numeric" min="0" step="1" class="num"><span>g</span></span>
-              </div>
-              <div class="field-row">
-                <label for="f-duree">Durée de pêche</label>
-                <span class="unit-input"><input id="f-duree" type="number" inputmode="numeric" min="0" step="5" class="num"><span>min</span></span>
-              </div>
-              <div class="field-row">
-                <label for="f-engins">Lignes ou engins</label>
-                <span class="unit-input"><input id="f-engins" type="number" inputmode="numeric" min="0" step="1" class="num"><span>nb</span></span>
               </div>
             </div>
             <label class="lbl" for="f-notes">Notes</label>
@@ -314,6 +307,34 @@
       </div>
       <input id="identify-search" type="search" placeholder="Chercher un nom (français ou latin)">
       <div id="identify-body"></div>
+    </div>
+  </div>
+
+  <!-- Fin de sortie -->
+  <div id="sortie-modal" class="modal" hidden>
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong id="sortie-title">Terminer la sortie</strong>
+        <button type="button" class="btn ghost small" id="sortie-cancel">Annuler</button>
+      </div>
+      <p id="sortie-summary" class="hint"></p>
+      <p class="hint">Mettez l'heure où vous avez vraiment commencé, souvent avant la première fiche.</p>
+      <label class="lbl" for="s-debut">Début</label>
+      <input id="s-debut" type="datetime-local" class="num">
+      <label class="lbl" for="s-fin">Fin</label>
+      <input id="s-fin" type="datetime-local" class="num">
+      <div data-sortie-only="peche">
+        <label class="lbl" for="s-engins">Lignes, filets ou casiers utilisés en même temps</label>
+        <span class="unit-input"><input id="s-engins" type="number" inputmode="numeric" min="0" step="1" class="num"><span>nb</span></span>
+      </div>
+      <div data-sortie-only="plongee">
+        <label class="lbl" for="s-profmax">Profondeur maximale</label>
+        <span class="unit-input"><input id="s-profmax" type="number" inputmode="decimal" min="0" step="0.5" class="num"><span>m</span></span>
+      </div>
+      <label class="lbl" for="s-notes">Notes sur la sortie (facultatif)</label>
+      <textarea id="s-notes" rows="2" placeholder="Météo, état de la mer, site…"></textarea>
+      <div id="sortie-error" class="error" role="alert" hidden></div>
+      <button type="button" class="btn primary btn-block" id="sortie-save">Enregistrer la sortie</button>
     </div>
   </div>
 
