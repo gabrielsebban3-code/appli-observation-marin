@@ -93,6 +93,7 @@
     box.innerHTML = `${bubbles}
       <div class="reveal">
         <div class="kicker">Nouvelle espèce au carnet</div>
+        <div class="art">${Drawings.forSpecies(sp)}</div>
         <div class="sp-fr">${esc(sp.fr)}</div>
         <div class="latin muted">${esc(sp.sci)}</div>
         <div style="margin-top:6px"><span class="aphia">WoRMS ${sp.aphia}</span> ${speciesBadges(sp)}</div>
@@ -183,7 +184,7 @@
       el.className = "card obs-item";
       el.style.cssText = gc(o.group);
       el.innerHTML = `
-        <div class="thumb">${o.hasPhoto ? "" : esc(g?.icon || "❔")}</div>
+        <div class="thumb">${o.hasPhoto ? "" : o.speciesId && SPECIES_BY_ID[o.speciesId] ? Drawings.forSpecies(SPECIES_BY_ID[o.speciesId]) : Drawings.forGroup(o.group)}</div>
         <div class="obs-text">
           <div class="obs-title">${esc(sp ? sp.fr : (g ? g.label + " (espèce inconnue)" : "Observation"))} ${speciesBadges(sp)}</div>
           ${sp ? `<div class="latin muted small">${esc(sp.sci)}</div>` : ""}
@@ -229,7 +230,7 @@
 
   function renderGroupChips() {
     $("#group-chips").innerHTML = GROUPS.map(
-      (g) => `<button type="button" class="chip ${state.draft.group === g.id ? "on" : ""}" data-group="${g.id}">${esc(g.label)}</button>`
+      (g) => `<button type="button" class="chip ${state.draft.group === g.id ? "on" : ""}" data-group="${g.id}">${Drawings.forGroup(g.id)}<span>${esc(g.label)}</span></button>`
     ).join("");
   }
 
@@ -579,7 +580,7 @@
     }
     if (!s.group) {
       $("#identify-title").textContent = "1. Quel groupe ?";
-      html = `<div class="choice-grid">${GROUPS.map((g) => `<button type="button" class="choice" data-g="${g.id}"><span class="big">${g.icon}</span>${esc(g.label)}</button>`).join("")}</div>`;
+      html = `<div class="choice-grid">${GROUPS.map((g) => `<button type="button" class="choice" data-g="${g.id}">${Drawings.forGroup(g.id, "big")}${esc(g.label)}</button>`).join("")}</div>`;
     } else if (s.group === "poisson" && !s.shape) {
       $("#identify-title").textContent = "2. Quelle forme ?";
       html = FISH_SHAPES.map((f) => `<button type="button" class="card option" data-shape="${f.id}">${esc(f.label)}</button>`).join("");
@@ -642,7 +643,13 @@
       .join("");
   }
 
-  const MEDAL_ICON = { bronze: "🥉", argent: "🥈", or: "🥇", protegee: "🛡️" };
+  // Médailles dessinées (pas d'emoji) : une pastille avec un liseré.
+  const MEDAL_ICON = {
+    bronze: `<svg viewBox="0 0 20 20" class="medal-svg m-bronze"><circle cx="10" cy="10" r="7.5"/><circle cx="10" cy="10" r="4.5" class="in"/></svg>`,
+    argent: `<svg viewBox="0 0 20 20" class="medal-svg m-argent"><circle cx="10" cy="10" r="7.5"/><circle cx="10" cy="10" r="4.5" class="in"/></svg>`,
+    or: `<svg viewBox="0 0 20 20" class="medal-svg m-or"><circle cx="10" cy="10" r="7.5"/><circle cx="10" cy="10" r="4.5" class="in"/></svg>`,
+    protegee: `<svg viewBox="0 0 20 20" class="medal-svg m-protegee"><path d="M10 2 L17 5 V10 C17 14 14 17 10 18 C6 17 3 14 3 10 V5 Z"/></svg>`,
+  };
 
   async function renderCarnet() {
     const c = Scoring.carnet(await DB.allObservations());
@@ -654,7 +661,7 @@
     $("#carnet-groups").innerHTML = GROUPS.map((g) => {
       const list = SPECIES.filter((sp) => sp.group === g.id);
       const n = list.filter((sp) => c.perSpecies[sp.id]).length;
-      return `<h3 class="group-title" style="${gc(g.id)}">${g.icon} ${esc(g.label)} <span class="muted small mono">${n}/${list.length}</span>
+      return `<h3 class="group-title" style="${gc(g.id)}">${Drawings.forGroup(g.id, "mini")} ${esc(g.label)} <span class="muted small mono">${n}/${list.length}</span>
           <span class="bar"><span style="width:${Math.round((n / list.length) * 100)}%;background:var(--gc)"></span></span></h3>
         <div class="carnet-grid">${list
           .map((sp) => {
@@ -662,7 +669,7 @@
             const m = Scoring.medal(sp.id, e);
             const num = String(SPECIES.indexOf(sp) + 1).padStart(3, "0");
             return `<div class="carnet-card ${e ? "found" : ""} ${m && m.id === "or" ? "gold" : ""} ${sp.protected ? "is-protected" : ""}" style="${gc(sp.group)}" title="${esc(m ? m.label : "Pas encore observée")}">
-              <div class="art">${g.icon}</div>
+              <div class="art">${Drawings.forSpecies(sp)}</div>
               <span class="num">N° ${num}</span>
               ${m ? `<span class="medal">${MEDAL_ICON[m.id]}</span>` : ""}
               <div class="body">
