@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Observations marines</title>
   <meta name="description" content="Notez en 30 secondes ce que vous avez vu ou pêché en Méditerranée, pour les chercheurs.">
-  <meta name="theme-color" content="#041626">
+  <meta name="theme-color" content="#0f4c5c">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -13,16 +13,25 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="topbar-row">
-      <h1 id="view-title">Observations marines</h1>
-      <span class="row" style="margin:0">
-        <span id="offline-badge" class="badge" hidden>Hors ligne</span>
-        <span id="level-chip" class="level-chip" hidden></span>
-      </span>
-    </div>
-    <svg class="wave" viewBox="0 0 1200 20" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 10 Q 75 0 150 10 T 300 10 T 450 10 T 600 10 T 750 10 T 900 10 T 1050 10 T 1200 10 V20 H0Z" fill="#2ee6c5" opacity=".35"/>
+    <svg class="topbar-art" viewBox="0 0 400 64" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="1">
+        <path d="M0 44 C 60 38, 120 50, 180 44 S 300 38, 400 44" opacity=".35"/>
+        <path d="M0 52 C 70 46, 130 58, 200 52 S 320 46, 400 52" opacity=".25"/>
+        <path d="M0 60 C 80 54, 140 66, 220 60 S 330 54, 400 60" opacity=".18"/>
+      </g>
+      <g transform="translate(300 10)" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M4 16 C 18 2, 46 2, 62 14 C 46 26, 18 28, 4 16 Z"/>
+        <path d="M62 14 L 80 4 L 76 14 L 80 24 Z"/>
+        <path d="M24 6 C 30 0, 40 0, 46 5"/>
+        <path d="M28 25 L 34 31 L 38 25"/>
+        <circle cx="15" cy="13" r="1.6"/>
+        <path d="M22 9 C 25 13, 25 18, 22 22"/>
+      </g>
     </svg>
+    <div class="topbar-row">
+      <h1 id="view-title">Nouvelle observation</h1>
+      <span id="offline-badge" class="badge" hidden>Hors ligne</span>
+    </div>
   </header>
 
   <main id="app">
@@ -75,144 +84,148 @@
 
     <!-- Fiche d'observation -->
     <section id="view-form" class="view" hidden>
+      <div id="privacy-note" class="notice" hidden>
+        <p>Vos observations restent sur ce téléphone. Rien n'est envoyé sans votre accord, et la position exportée est approximative.</p>
+        <button type="button" class="btn-link" id="btn-privacy-ok">Compris</button>
+      </div>
       <form id="obs-form" novalidate>
-        <div class="card" id="mode-card">
-          <h3>Type de sortie</h3>
-          <div class="seg" id="mode-seg">
-            <button type="button" data-mode="plongee">🤿 Plongée</button>
-            <button type="button" data-mode="peche">🎣 Pêche</button>
+        <section class="sec">
+          <h2 class="sec-title">Sortie</h2>
+          <div class="seg seg-2" id="mode-seg" role="group" aria-label="Type de sortie">
+            <button type="button" data-mode="plongee">Plongée</button>
+            <button type="button" data-mode="peche">Pêche</button>
           </div>
-        </div>
+          <dl class="readout">
+            <div><dt>Date</dt><dd id="ro-date" class="num">—</dd></div>
+            <div><dt>Position</dt><dd id="ro-pos" class="num">recherche…</dd></div>
+          </dl>
+        </section>
 
-        <div class="card">
-          <h3>Quoi ?</h3>
-          <label class="lbl">Groupe <span class="req">*</span></label>
-          <div class="chips" id="group-chips"></div>
-
-          <label class="lbl">Espèce</label>
-          <div id="species-selected" class="species-selected muted">Aucune espèce choisie</div>
-          <div class="row wrap">
-            <button type="button" class="btn" id="btn-identify">🔎 M'aider à identifier</button>
-            <button type="button" class="btn ghost" id="btn-unknown">Je ne sais pas</button>
+        <section class="sec">
+          <h2 class="sec-title">Espèce observée</h2>
+          <div class="grid-3" id="group-chips" role="group" aria-label="Groupe"></div>
+          <div id="species-selected" class="species-selected" hidden></div>
+          <div id="species-picker" hidden>
+            <input id="species-filter" type="search" placeholder="Filtrer par nom" autocomplete="off">
+            <div id="species-quick" class="species-quick"></div>
+            <div class="row-2">
+              <button type="button" class="btn" id="btn-unknown">Je ne sais pas</button>
+              <button type="button" class="btn" id="btn-identify">Aide à l'identification</button>
+            </div>
           </div>
-
-          <label class="lbl">Certitude de l'identification <span class="req">*</span></label>
-          <div class="seg" id="certitude-seg">
+          <p class="lbl">Certitude</p>
+          <div class="seg seg-3" id="certitude-seg" role="group" aria-label="Certitude">
             <button type="button" data-v="sûr">Sûr</button>
             <button type="button" data-v="probable">Probable</button>
             <button type="button" data-v="incertain">Incertain</button>
           </div>
-          <p class="muted small">Être honnête ne coûte aucun point : « incertain » vaut autant que « sûr ».</p>
+          <details class="more">
+            <summary>Nombre d'individus</summary>
+            <input id="f-nombre" type="number" inputmode="numeric" min="1" step="1" value="1" class="num">
+          </details>
+        </section>
 
-          <label class="lbl" for="f-nombre">Nombre d'individus</label>
-          <input id="f-nombre" type="number" inputmode="numeric" min="1" step="1" value="1">
-        </div>
-
-        <div class="card">
-          <h3>Photo</h3>
-          <p class="muted small">Si possible, mettez un repère de taille à côté de l'animal (règle, main, pied à coulisse, pièce…). La photo permet aux chercheurs de vérifier l'espèce.</p>
-          <label class="btn photo-btn">📷 Prendre ou choisir une photo
+        <section class="sec">
+          <h2 class="sec-title">Photo</h2>
+          <label class="btn btn-block">Prendre une photo
             <input id="f-photo" type="file" accept="image/*" capture="environment" hidden>
           </label>
           <div id="photo-preview" class="photo-preview" hidden>
             <img alt="Photo de l'observation">
-            <button type="button" class="btn ghost small" id="btn-photo-remove">Retirer la photo</button>
+            <button type="button" class="btn-link" id="btn-photo-remove">Retirer la photo</button>
           </div>
-          <label class="check"><input type="checkbox" id="f-repere"> Un repère de taille est visible sur la photo</label>
-        </div>
+          <label class="check"><input type="checkbox" id="f-repere"> Repère de taille visible (règle, main…)</label>
+        </section>
 
-        <div class="card">
-          <h3>Quand et où ?</h3>
-          <label class="lbl" for="f-datetime">Date et heure</label>
-          <input id="f-datetime" type="datetime-local">
-
-          <label class="lbl">Position</label>
-          <div class="row wrap">
-            <button type="button" class="btn" id="btn-gps">📍 Prendre ma position</button>
-            <span id="gps-status" class="muted small"></span>
+        <section class="sec">
+          <h2 class="sec-title">Lieu et conditions</h2>
+          <div class="field-row">
+            <label for="f-profondeur">Profondeur</label>
+            <span class="unit-input"><input id="f-profondeur" type="number" inputmode="decimal" min="0" step="0.5" class="num"><span>m</span></span>
           </div>
-          <details>
-            <summary>Saisir la position à la main</summary>
-            <div class="row">
-              <div><label class="lbl small" for="f-lat">Latitude</label><input id="f-lat" type="number" inputmode="decimal" step="any" placeholder="43.2965"></div>
-              <div><label class="lbl small" for="f-lon">Longitude</label><input id="f-lon" type="number" inputmode="decimal" step="any" placeholder="5.3698"></div>
+          <div class="field-row" data-only="peche">
+            <label for="f-longueur">Longueur</label>
+            <span class="unit-input"><input id="f-longueur" type="number" inputmode="decimal" min="0" step="0.5" class="num"><span>cm</span></span>
+          </div>
+          <div data-only="peche">
+            <p class="lbl">L'animal a été</p>
+            <div class="seg seg-2" id="devenir-seg">
+              <button type="button" data-v="relâché">Relâché</button>
+              <button type="button" data-v="gardé">Gardé</button>
             </div>
-          </details>
-          <p class="muted small">La position exacte reste sur ce téléphone. À l'export, elle est remplacée par une zone approximative.</p>
-
-          <label class="lbl" for="f-profondeur">Profondeur (m)</label>
-          <input id="f-profondeur" type="number" inputmode="decimal" min="0" step="0.5">
-        </div>
-
-        <div class="card" data-only="plongee">
-          <h3>Détails plongée</h3>
-          <label class="lbl" for="f-temperature">Température de l'eau (°C)</label>
-          <input id="f-temperature" type="number" inputmode="decimal" step="0.5">
-          <label class="lbl" for="f-fond">Type de fond</label>
-          <select id="f-fond">
-            <option value="">—</option>
-            <option>roche</option>
-            <option>sable</option>
-            <option>herbier (posidonie)</option>
-            <option>vase</option>
-            <option>coralligène</option>
-            <option>épave / structure artificielle</option>
-            <option>mixte</option>
-          </select>
-          <label class="lbl" for="f-comportement">Comportement observé</label>
-          <select id="f-comportement">
-            <option value="">—</option>
-            <option>nage</option>
-            <option>posé / caché</option>
-            <option>en banc</option>
-            <option>se nourrit</option>
-            <option>parade / reproduction</option>
-            <option>fuit</option>
-            <option>autre (voir notes)</option>
-          </select>
-        </div>
-
-        <div class="card" data-only="peche">
-          <h3>Détails pêche</h3>
-          <label class="lbl" for="f-longueur">Longueur (cm)</label>
-          <input id="f-longueur" type="number" inputmode="decimal" min="0" step="0.5">
-          <label class="lbl" for="f-poids">Poids (g) <span class="muted small">facultatif</span></label>
-          <input id="f-poids" type="number" inputmode="numeric" min="0" step="1">
-          <label class="lbl">Méthode</label>
-          <div class="seg" id="methode-seg">
-            <button type="button" data-v="ligne">Ligne</button>
-            <button type="button" data-v="filet">Filet</button>
-            <button type="button" data-v="casier">Casier</button>
-            <button type="button" data-v="autre">Autre</button>
           </div>
-          <label class="lbl">L'animal a été…</label>
-          <div class="seg" id="devenir-seg">
-            <button type="button" data-v="relâché">Relâché</button>
-            <button type="button" data-v="gardé">Gardé</button>
-          </div>
-          <p class="muted small">Relâché ou gardé : la fiche compte pareil.</p>
-          <details>
-            <summary>Effort de pêche (facultatif, très utile aux chercheurs)</summary>
-            <label class="lbl" for="f-duree">Durée de pêche (minutes)</label>
-            <input id="f-duree" type="number" inputmode="numeric" min="0" step="5">
-            <label class="lbl" for="f-engins">Nombre de lignes / engins</label>
-            <input id="f-engins" type="number" inputmode="numeric" min="0" step="1">
+
+          <details class="more">
+            <summary>Plus de détails</summary>
+            <div data-only="plongee">
+              <div class="field-row">
+                <label for="f-temperature">Température de l'eau</label>
+                <span class="unit-input"><input id="f-temperature" type="number" inputmode="decimal" step="0.5" class="num"><span>°C</span></span>
+              </div>
+              <label class="lbl" for="f-fond">Type de fond</label>
+              <select id="f-fond">
+                <option value="">—</option>
+                <option>roche</option>
+                <option>sable</option>
+                <option>herbier (posidonie)</option>
+                <option>vase</option>
+                <option>coralligène</option>
+                <option>épave / structure artificielle</option>
+                <option>mixte</option>
+              </select>
+              <label class="lbl" for="f-comportement">Comportement</label>
+              <select id="f-comportement">
+                <option value="">—</option>
+                <option>nage</option>
+                <option>posé / caché</option>
+                <option>en banc</option>
+                <option>se nourrit</option>
+                <option>parade / reproduction</option>
+                <option>fuit</option>
+                <option>autre (voir notes)</option>
+              </select>
+            </div>
+            <div data-only="peche">
+              <p class="lbl">Méthode</p>
+              <div class="seg seg-4" id="methode-seg">
+                <button type="button" data-v="ligne">Ligne</button>
+                <button type="button" data-v="filet">Filet</button>
+                <button type="button" data-v="casier">Casier</button>
+                <button type="button" data-v="autre">Autre</button>
+              </div>
+              <div class="field-row">
+                <label for="f-poids">Poids</label>
+                <span class="unit-input"><input id="f-poids" type="number" inputmode="numeric" min="0" step="1" class="num"><span>g</span></span>
+              </div>
+              <div class="field-row">
+                <label for="f-duree">Durée de pêche</label>
+                <span class="unit-input"><input id="f-duree" type="number" inputmode="numeric" min="0" step="5" class="num"><span>min</span></span>
+              </div>
+              <div class="field-row">
+                <label for="f-engins">Lignes ou engins</label>
+                <span class="unit-input"><input id="f-engins" type="number" inputmode="numeric" min="0" step="1" class="num"><span>nb</span></span>
+              </div>
+            </div>
+            <label class="lbl" for="f-datetime">Date et heure</label>
+            <input id="f-datetime" type="datetime-local" class="num">
+            <p class="lbl">Position</p>
+            <div class="row-2">
+              <input id="f-lat" type="number" inputmode="decimal" step="any" placeholder="Latitude" class="num" aria-label="Latitude">
+              <input id="f-lon" type="number" inputmode="decimal" step="any" placeholder="Longitude" class="num" aria-label="Longitude">
+            </div>
+            <button type="button" class="btn btn-block" id="btn-gps">Reprendre la position GPS</button>
+            <p id="gps-status" class="hint"></p>
+            <label class="lbl" for="f-notes">Notes</label>
+            <textarea id="f-notes" rows="3"></textarea>
           </details>
-        </div>
+        </section>
 
-        <div class="card">
-          <label class="lbl" for="f-notes">Notes</label>
-          <textarea id="f-notes" rows="3" placeholder="Ce qui vous a marqué, conditions, etc."></textarea>
-        </div>
-
-        <div id="form-error" class="error" hidden></div>
-        <div class="row form-actions">
-          <button type="submit" class="btn primary grow" id="btn-save">Enregistrer la fiche</button>
-        </div>
-        <div class="row">
-          <button type="button" class="btn danger ghost grow" id="btn-delete" hidden>Supprimer cette fiche</button>
-        </div>
+        <div id="form-error" class="error" role="alert" hidden></div>
+        <button type="button" class="btn-link danger" id="btn-delete" hidden>Supprimer cette fiche</button>
       </form>
+      <div class="savebar">
+        <button type="submit" form="obs-form" class="btn-save" id="btn-save">Enregistrer l'observation</button>
+      </div>
     </section>
 
     <!-- Carnet d'espèces -->
@@ -293,10 +306,10 @@
   <div id="toast" class="toast" hidden></div>
 
   <nav class="tabbar" id="tabbar" hidden>
-    <button data-go="list"><span>📋</span>Fiches</button>
-    <button data-go="form" class="tab-new"><span>＋</span>Nouvelle</button>
-    <button data-go="carnet"><span>📖</span>Carnet</button>
-    <button data-go="settings"><span>⚙️</span>Réglages</button>
+    <button data-go="form"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nouvelle</button>
+    <button data-go="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/></svg>Fiches</button>
+    <button data-go="carnet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14"/></svg>Carnet</button>
+    <button data-go="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Réglages</button>
   </nav>
 
   <script src="js/species.js"></script>

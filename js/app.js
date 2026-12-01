@@ -7,7 +7,7 @@
   const TITLES = {
     onboarding: "Observations marines",
     list: "Mes fiches",
-    form: "Nouvelle fiche",
+    form: "Nouvelle observation",
     carnet: "Mon carnet d'espèces",
     settings: "Réglages",
   };
@@ -72,8 +72,10 @@
   function updateLevel(points) {
     const L = Scoring.level(points);
     const chip = $("#level-chip");
-    chip.textContent = `Niv. ${L.rank} · ${L.name}`;
-    chip.hidden = false;
+    if (chip) {
+      chip.textContent = `Niv. ${L.rank} · ${L.name}`;
+      chip.hidden = false;
+    }
     $("#level-name").textContent = `Niveau ${L.rank} · ${L.name}`;
     $("#level-next").textContent = L.next ? `${points} / ${L.next.min} pts` : `${points} pts`;
     $("#level-bar").style.width = `${Math.round(L.progress * 100)}%`;
@@ -91,7 +93,6 @@
     box.innerHTML = `${bubbles}
       <div class="reveal">
         <div class="kicker">Nouvelle espèce au carnet</div>
-        <div class="art">${g ? g.icon : "❔"}</div>
         <div class="sp-fr">${esc(sp.fr)}</div>
         <div class="latin muted">${esc(sp.sci)}</div>
         <div style="margin-top:6px"><span class="aphia">WoRMS ${sp.aphia}</span> ${speciesBadges(sp)}</div>
@@ -139,6 +140,7 @@
     $$(".view").forEach((v) => (v.hidden = v.id !== `view-${view}`));
     $("#view-title").textContent = view === "form" && state.editing ? "Modifier la fiche" : TITLES[view];
     $("#tabbar").hidden = view === "onboarding";
+    document.body.classList.toggle("has-savebar", view === "form");
     $$("#tabbar button").forEach((b) => b.classList.toggle("active", b.dataset.go === view));
     window.scrollTo(0, 0);
     if (view === "list") renderList();
@@ -213,7 +215,11 @@
       const v = b.dataset.v ?? b.dataset.mode;
       state.draft[key] = state.draft[key] === v && key !== "mode" ? null : v;
       setSeg(id, state.draft[key]);
-      if (key === "mode") applyMode();
+      if (key === "mode") {
+        applyMode();
+        state.lastMode = v;
+        DB.setSetting("lastMode", v);
+      }
     });
   }
 
@@ -223,7 +229,7 @@
 
   function renderGroupChips() {
     $("#group-chips").innerHTML = GROUPS.map(
-      (g) => `<button type="button" class="chip ${state.draft.group === g.id ? "on" : ""}" data-group="${g.id}">${g.icon} ${esc(g.label)}</button>`
+      (g) => `<button type="button" class="chip ${state.draft.group === g.id ? "on" : ""}" data-group="${g.id}">${esc(g.label)}</button>`
     ).join("");
   }
 
@@ -244,24 +250,59 @@
     renderSelectedSpecies();
   });
 
+  // Liste rapide : un toucher sur une espèce suffit.
+  function renderSpeciesQuick() {
+    const q = normalize($("#species-filter").value.trim());
+    const list = SPECIES.filter(
+      (sp) => (q ? normalize(sp.fr).includes(q) || normalize(sp.sci).includes(q) : sp.group === state.draft.group)
+    );
+    $("#species-quick").innerHTML = list.length
+      ? list
+          .map((sp) => `<button type="button" class="sp-row" data-quick="${sp.id}"><span class="fr">${esc(sp.fr)} ${speciesBadges(sp)}</span><span class="latin">${esc(sp.sci)}</span></button>`)
+          .join("")
+      : `<p class="hint" style="padding:0 12px 12px">Aucune espèce de la liste ne correspond.</p>`;
+  }
+
+  $("#species-filter").addEventListener("input", renderSpeciesQuick);
+  $("#species-quick").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-quick]");
+    if (!b) return;
+    const sp = SPECIES_BY_ID[b.dataset.quick];
+    state.draft.speciesId = sp.id;
+    state.draft.group = sp.group;
+    state.draft.idMethod = $("#species-filter").value.trim() ? "liste (recherche)" : "liste";
+    renderGroupChips();
+    renderSelectedSpecies();
+  });
+
   function renderSelectedSpecies() {
     const box = $("#species-selected");
+    const picker = $("#species-picker");
     const sp = state.draft.speciesId && SPECIES_BY_ID[state.draft.speciesId];
+    const unknown = !sp && state.draft.idMethod === "groupe seulement";
+    box.hidden = !sp && !unknown;
+    picker.hidden = !!sp || unknown || !state.draft.group;
+    if (!picker.hidden) {
+      $("#species-filter").value = "";
+      renderSpeciesQuick();
+    }
+    const change = `<button type="button" class="btn-link change" id="btn-change-species">Changer</button>`;
     if (sp) {
-      box.className = "species-selected specimen";
-      box.style.cssText = gc(sp.group);
-      box.innerHTML = `<div class="sp-fr">${esc(sp.fr)}</div><div class="sp-sci">${esc(sp.sci)}</div>
-        <div style="margin-top:4px"><span class="aphia">WoRMS ${sp.aphia}</span> ${speciesBadges(sp)}</div>
+      box.innerHTML = `${change}<span class="fr">${esc(sp.fr)}</span><span class="latin">${esc(sp.sci)}</span>
+        <div class="meta num">WoRMS ${sp.aphia} ${speciesBadges(sp)}</div>
         ${sp.protected ? `<p class="note protected">Espèce protégée : ne la prélevez pas. L'observer et la photographier est très utile, mais cette fiche ne rapporte aucun point.</p>` : ""}
         ${sp.alien ? `<p class="note alien">Espèce non indigène en Méditerranée : votre signalement intéresse beaucoup les chercheurs.</p>` : ""}`;
-    } else if (state.draft.idMethod === "groupe seulement") {
-      box.className = "species-selected muted";
-      box.textContent = "Espèce inconnue : seul le groupe sera enregistré. C'est mieux qu'une espèce devinée.";
-    } else {
-      box.className = "species-selected muted";
-      box.textContent = "Aucune espèce choisie";
+    } else if (unknown) {
+      box.innerHTML = `${change}<span class="fr">Espèce non identifiée</span><span class="latin" style="font-style:normal">Seul le groupe sera enregistré. C'est mieux qu'une espèce devinée.</span>`;
     }
   }
+
+  $("#species-selected").addEventListener("click", (e) => {
+    if (!e.target.closest("#btn-change-species")) return;
+    state.draft.speciesId = null;
+    state.draft.idMethod = null;
+    renderSelectedSpecies();
+  });
 
   $("#btn-unknown").addEventListener("click", () => {
     state.draft.speciesId = null;
@@ -299,27 +340,49 @@
   }
 
   // GPS (fonctionne sans réseau : le GPS du téléphone suffit)
-  $("#btn-gps").addEventListener("click", () => {
+  function updateReadout() {
+    const dt = $("#f-datetime").value;
+    $("#ro-date").textContent = dt ? new Date(dt).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+    const lat = numOrNull($("#f-lat").value), lon = numOrNull($("#f-lon").value);
+    const ro = $("#ro-pos");
+    if (lat !== null && lon !== null) {
+      ro.textContent = `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? "N" : "S"}\n${Math.abs(lon).toFixed(4)}° ${lon >= 0 ? "E" : "O"}`;
+    } else if (!ro.hasAttribute("data-searching")) {
+      ro.textContent = "non renseignée";
+    }
+  }
+  ["#f-datetime", "#f-lat", "#f-lon"].forEach((id) => $(id).addEventListener("input", updateReadout));
+
+  function locate() {
     const status = $("#gps-status");
+    const ro = $("#ro-pos");
     if (!("geolocation" in navigator)) {
       status.textContent = "Position indisponible sur cet appareil.";
+      updateReadout();
       return;
     }
     status.textContent = "Recherche du signal GPS…";
+    ro.setAttribute("data-searching", "1");
+    ro.textContent = "recherche…";
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         $("#f-lat").value = pos.coords.latitude.toFixed(6);
         $("#f-lon").value = pos.coords.longitude.toFixed(6);
         state.draft.gpsAccuracy = Math.round(pos.coords.accuracy);
         status.textContent = `Position enregistrée (précision ~${state.draft.gpsAccuracy} m).`;
+        ro.removeAttribute("data-searching");
+        updateReadout();
       },
       (err) => {
         status.textContent =
           err.code === 1 ? "Accès à la position refusé. Vous pouvez la saisir à la main." : "Pas de signal GPS pour l'instant. Réessayez ou saisissez-la à la main.";
+        ro.removeAttribute("data-searching");
+        updateReadout();
       },
       { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 }
     );
-  });
+  }
+  $("#btn-gps").addEventListener("click", locate);
 
   ["certitude-seg", "methode-seg", "devenir-seg"].forEach((id) => bindSeg(id, { "certitude-seg": "certitude", "methode-seg": "methodePeche", "devenir-seg": "devenir" }[id]));
   bindSeg("mode-seg", "mode");
@@ -328,12 +391,11 @@
     state.editing = obs || null;
     state.photoBlob = null;
     state.photoRemoved = false;
-    const defaultMode = state.role === "peche" ? "peche" : "plongee";
+    const defaultMode = state.lastMode || (state.role === "peche" ? "peche" : "plongee");
     state.draft = obs
       ? { ...obs }
       : { mode: defaultMode, group: null, speciesId: null, idMethod: null, certitude: null, methodePeche: null, devenir: null, gpsAccuracy: null };
 
-    $("#mode-card").hidden = state.role !== "both" && !obs;
     setSeg("mode-seg", state.draft.mode);
     applyMode();
     renderGroupChips();
@@ -358,9 +420,10 @@
     f("#f-notes", obs?.notes);
     $("#f-repere").checked = !!obs?.repereTaille;
     $("#gps-status").textContent = obs?.lat != null ? "Position enregistrée." : "";
+    $$("details.more", $("#obs-form")).forEach((d) => (d.open = false));
     $("#form-error").hidden = true;
     $("#btn-delete").hidden = !obs;
-    $("#btn-save").textContent = obs ? "Enregistrer les modifications" : "Enregistrer la fiche";
+    $("#btn-save").textContent = obs ? "Enregistrer les modifications" : "Enregistrer l'observation";
 
     showPhoto(null);
     if (obs?.hasPhoto) {
@@ -368,6 +431,8 @@
       if (blob) showPhoto(blob);
     }
     show("form");
+    updateReadout();
+    if (!obs) locate();
   }
 
   $("#obs-form").addEventListener("submit", async (e) => {
@@ -678,13 +743,25 @@
   // Demande au navigateur de ne pas effacer les données en cas de manque de place.
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
+  $("#btn-privacy-ok").addEventListener("click", () => {
+    $("#privacy-note").hidden = true;
+    DB.setSetting("privacySeen", true);
+  });
+
   // ---------- Démarrage ----------
   (async () => {
     updateOnline();
     state.role = await DB.getSetting("role");
     const p = await DB.getSetting("precision");
     if (p !== undefined) state.precision = p;
-    if (state.role) updateLevel(Scoring.carnet(await DB.allObservations()).total);
-    show(state.role ? "list" : "onboarding");
+    state.lastMode = await DB.getSetting("lastMode");
+    if (!state.role) {
+      // Plus d'écran d'accueil : l'appli s'ouvre directement sur la saisie.
+      state.role = "both";
+      await DB.setSetting("role", state.role);
+    }
+    $("#privacy-note").hidden = !!(await DB.getSetting("privacySeen"));
+    updateLevel(Scoring.carnet(await DB.allObservations()).total);
+    openForm(null);
   })();
 })();
