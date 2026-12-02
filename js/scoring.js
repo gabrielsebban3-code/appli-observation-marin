@@ -16,6 +16,15 @@
  *    date de prise de vue (EXIF) est à moins de 24 h de la fiche. Sinon la
  *    fiche est gardée et exportée, l'espèce est « à confirmer », 0 point.
  *    Ce n'est pas une preuve (une date se modifie), c'est un frein.
+ * 6. Ni la quantité ni la nouveauté (décidé le 2026-12-02) : chaque espèce
+ *    rapporte les points de sa MEILLEURE fiche, une seule fois. Une autre
+ *    fiche de la même espèce ne rapporte rien de plus, sauf si elle est plus
+ *    complète (on ne compte que la différence). Ainsi, noter 10 poissons en
+ *    10 fiches ne rapporte pas plus qu'en une seule, et prendre plus de
+ *    poissons ne rapporte rien. Plus de bonus « nouvelle espèce ».
+ * 7. « Je ne sais pas » ne doit pas valoir moins qu'une espèce devinée : une
+ *    fiche sans espèce (ou « autre espèce ») compte comme une espèce à
+ *    identifier, une fois par sortie et par groupe, avec les mêmes points.
  */
 const Scoring = (() => {
   const POINTS = {
@@ -25,7 +34,6 @@ const Scoring = (() => {
     position: 1,
     profondeur: 1,
     mesure: 1, // longueur (pêche) ou température de l'eau (plongée)
-    nouvelleEspece: 2,
   };
 
   function isProtected(obs) {
@@ -64,23 +72,30 @@ const Scoring = (() => {
   }
 
   // Calcule l'état du carnet à partir de toutes les fiches.
+  // Total = somme, pour chaque espèce (ou espèce à identifier), des points
+  // de sa meilleure fiche. Les fiches en plus ne rapportent rien.
   function carnet(observations) {
-    const sorted = [...observations].sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
     const perSpecies = {};
-    let total = 0;
-    for (const obs of sorted) {
+    const best = {}; // clé -> points de la meilleure fiche
+    for (const obs of observations) {
       const b = breakdown(obs);
-      total += b.total;
-      if (!obs.speciesId || !SPECIES_BY_ID[obs.speciesId]) continue;
-      const entry = (perSpecies[obs.speciesId] ||= { count: 0, photo: false, complete: false, bonus: false });
-      // Bonus « nouvelle espèce » : une seule fois, à la première fiche vérifiée.
-      if (!b.protected && !b.unconfirmed && !entry.bonus) {
-        total += POINTS.nouvelleEspece;
-        entry.bonus = true;
+      let key = null;
+      if (obs.speciesId && SPECIES_BY_ID[obs.speciesId]) {
+        const entry = (perSpecies[obs.speciesId] ||= { count: 0, photo: false, complete: false, points: 0 });
+        entry.count += 1;
+        if (isVerified(obs)) entry.photo = true;
+        if (isComplete(obs)) entry.complete = true;
+        key = `sp:${obs.speciesId}`;
+      } else if (obs.group) {
+        // Espèce à identifier : une par sortie et par groupe (un nom tapé ne compte pas à part).
+        key = `inc:${obs.sortieId || obs.id}:${obs.group}`;
       }
-      entry.count += 1;
-      if (isVerified(obs)) entry.photo = true;
-      if (isComplete(obs)) entry.complete = true;
+      if (key && b.total > (best[key] || 0)) best[key] = b.total;
+    }
+    let total = 0;
+    for (const [key, pts] of Object.entries(best)) {
+      total += pts;
+      if (key.startsWith("sp:")) perSpecies[key.slice(3)].points = pts;
     }
     return { total, perSpecies };
   }

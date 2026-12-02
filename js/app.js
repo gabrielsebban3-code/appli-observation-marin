@@ -1,6 +1,6 @@
 /* Interface de l'appli. Aucune bibliothèque externe, aucun outil de compilation. */
 (() => {
-  const APP_VERSION = "1.3.0";
+  const APP_VERSION = "1.4.0";
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -893,14 +893,18 @@
     } else {
       const gained = after.total - before.total;
       const isNew = sp && !before.perSpecies[obs.speciesId];
-      msg = `Fiche enregistrée${wasEditing ? "" : ` · <strong>+${gained} pts</strong>`}`;
-      if (isNew) msg += `<br>Nouvelle espèce dans votre carnet : ${esc(sp.fr)} !`;
-      if (b.unconfirmed) msg += `<br><span class="small">Sans photo prise sur place, la fiche est gardée mais ne rapporte pas de points.</span>`;
+      if (gained > 0) msg = `Fiche enregistrée · <strong>+${gained} pts</strong>`;
+      else if (b.unconfirmed) msg = "Fiche enregistrée. Sans photo prise sur place, elle ne rapporte pas de points, mais elle reste utile aux chercheurs.";
+      else if (gained < 0) msg = `Fiche enregistrée · ${gained} pts (fiche moins complète qu'avant)`;
+      else msg = "Fiche enregistrée. Votre carnet a déjà une fiche aussi complète pour cette espèce : merci, chaque fiche compte pour les chercheurs.";
+      if (isNew) msg += `<br>${b.unconfirmed ? "Ajoutée à votre carnet, à confirmer avec une photo prise sur place" : "Nouvelle espèce dans votre carnet"} : ${esc(sp.fr)}.`;
     }
     show("list");
-    const isNewSp = sp && !b.protected && !before.perSpecies[obs.speciesId];
-    if (isNewSp && !wasEditing) celebrate(sp, after.total - before.total);
-    else toast(msg, 4500);
+    // La fête seulement quand l'espèce entre vraiment au carnet (photo prise sur place).
+    const wasVerified = sp && before.perSpecies[obs.speciesId] && before.perSpecies[obs.speciesId].photo;
+    const isNewSp = sp && !b.protected && !b.unconfirmed && !wasVerified;
+    if (isNewSp && !wasEditing && after.total > before.total) celebrate(sp, after.total - before.total);
+    else toast(msg, 5000);
   }
 
   $("#btn-delete").addEventListener("click", async () => {
@@ -1023,11 +1027,9 @@
     const P = Scoring.POINTS;
     $("#rules-list").innerHTML = [
       `Les points ne comptent qu'avec une photo prise sur place : l'appli lit sa date de prise de vue, qui doit être à moins de 24 h de la fiche. Sans elle, la fiche est gardée et exportée, l'espèce est « à confirmer », sans points.`,
-      `Chaque fiche avec photo : +${P.fiche}`,
-      `Photo : +${P.photo} · avec un repère de taille : +${P.repere} de plus`,
-      `Position : +${P.position} · profondeur : +${P.profondeur}`,
-      `Longueur mesurée (pêche) ou température de l'eau (plongée) : +${P.mesure}`,
-      `Première fiche d'une espèce : +${P.nouvelleEspece}`,
+      `Chaque espèce rapporte les points de sa meilleure fiche, une seule fois. Une autre fiche de la même espèce ne rapporte rien de plus, sauf si elle est plus complète. Noter plus, ou prendre plus, ne rapporte donc rien.`,
+      `Points d'une fiche : fiche avec photo +${P.fiche} · photo +${P.photo} · repère de taille +${P.repere} · position +${P.position} · profondeur +${P.profondeur} · longueur mesurée (pêche) ou température de l'eau (plongée) +${P.mesure}`,
+      `« Je ne sais pas » vaut autant qu'une espèce nommée : une fiche sans espèce compte comme une espèce à identifier, une fois par sortie et par groupe.`,
       `Une prise relâchée, une prise gardée et une simple observation valent exactement pareil.`,
       `Votre certitude ne change pas les points : dire « incertain » ou « je ne sais pas » est toujours bienvenu.`,
       `Les espèces protégées ne rapportent jamais de point. Observez-les sans les prélever.`,
