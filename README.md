@@ -14,6 +14,9 @@ C'est un **outil de collecte**, pas d'analyse.
 - **Identification guidée sans IA** : groupe → forme (poissons) → fiches
   d'espèces avec indices. Bouton « Je ne sais pas » pour garder seulement le
   groupe. La méthode d'identification est enregistrée.
+  Recherche visible dès l'ouverture, sur toutes les espèces, tolérante aux
+  fautes de frappe ; espèces récentes proposées avant le choix du groupe ;
+  « même espèce que la fiche précédente » pendant une sortie.
 - **Carnet d'espèces** à compléter, avec des règles pensées pour rester
   scientifique : relâché = gardé = observé ; espèce protégée = 0 point ;
   la certitude ne change pas les points ; on récompense les fiches complètes.

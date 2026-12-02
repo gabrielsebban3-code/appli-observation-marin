@@ -127,10 +127,13 @@
 
         <section class="sec">
           <h2 class="sec-title">Espèce observée</h2>
+          <div id="species-search-wrap">
+            <input id="species-filter" type="search" placeholder="Chercher une espèce (français, latin)" autocomplete="off" aria-label="Chercher une espèce">
+            <div id="species-recent" class="species-quick" hidden></div>
+          </div>
           <div class="group-grid" id="group-chips" role="group" aria-label="Groupe"></div>
           <div id="species-selected" class="species-selected" hidden></div>
           <div id="species-picker" hidden>
-            <input id="species-filter" type="search" placeholder="Filtrer par nom" autocomplete="off">
             <div id="species-quick" class="species-quick"></div>
             <div class="row-2">
               <button type="button" class="btn" id="btn-unknown">Je ne sais pas</button>

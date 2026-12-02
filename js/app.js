@@ -1,6 +1,6 @@
 /* Interface de l'appli. Aucune bibliothèque externe, aucun outil de compilation. */
 (() => {
-  const APP_VERSION = "1.5.0";
+  const APP_VERSION = "1.6.0";
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -223,8 +223,14 @@
     const s = await loadOpenSortie();
     if (s) {
       const n = await sortieCount(s.id);
+      const last = (await DB.allObservations())
+        .filter((o) => o.sortieId === s.id && o.speciesId && SPECIES_BY_ID[o.speciesId])
+        .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))[0];
+      const again = last && !state.draft?.speciesId && state.draft?.idMethod !== "groupe seulement"
+        ? `<button type="button" class="btn-link sortie-empty" id="btn-again" data-obs="${last.id}">Même espèce que la fiche précédente : ${esc(SPECIES_BY_ID[last.speciesId].fr)}</button>`
+        : "";
       bar.innerHTML = `<p class="sortie-txt"><strong>Sortie en cours</strong> · ${s.mode === "peche" ? "pêche" : "plongée"} depuis ${esc(hourLabel(s.debut))} · ${n} fiche${n > 1 ? "s" : ""}</p>
-        <button type="button" class="btn small" id="btn-sortie-end">Terminer la sortie</button>`;
+        <button type="button" class="btn small" id="btn-sortie-end">Terminer la sortie</button>${again}`;
     } else {
       bar.innerHTML = `<button type="button" class="btn-link sortie-empty" id="btn-sortie-empty">Sortie terminée sans rien voir ni prendre ? La noter</button>`;
     }
@@ -248,6 +254,22 @@
   }
 
   $("#sortie-bar").addEventListener("click", async (e) => {
+    const again = e.target.closest("#btn-again");
+    if (again) {
+      // Même espèce, même méthode ; la certitude, la photo et les mesures restent à remplir.
+      const prev = await DB.getObservation(again.dataset.obs);
+      if (!prev) return;
+      Object.assign(state.draft, { mode: prev.mode, group: prev.group, speciesId: prev.speciesId, idMethod: prev.idMethod, methodePeche: prev.methodePeche || null });
+      setSeg("mode-seg", state.draft.mode);
+      setSeg("methode-seg", state.draft.methodePeche);
+      applyMode();
+      renderGroupChips();
+      renderSelectedSpecies();
+      again.remove();
+      scheduleDraftSave();
+      revealCertitude();
+      return;
+    }
     if (e.target.closest("#btn-sortie-end") && state.sortie) {
       openSortieModal({ ...state.sortie });
     } else if (e.target.closest("#btn-sortie-empty")) {
@@ -461,13 +483,67 @@
     renderSelectedSpecies();
   });
 
+  // Recherche d'espèce tolérante aux fautes de frappe (« loupe », « rouje »…).
+  function editDistance(a, b) {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++)
+      for (let j = 1; j <= b.length; j++) {
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+    return d[a.length][b.length];
+  }
+  // Écart entre un mot tapé et le début d'un mot du nom (0 = identique).
+  function wordGap(qw, w) {
+    if (w.startsWith(qw)) return 0;
+    const max = qw.length >= 7 ? 2 : qw.length >= 4 ? 1 : 0;
+    if (!max) return Infinity;
+    let best = Infinity;
+    for (let len = Math.max(1, qw.length - 1); len <= Math.min(w.length, qw.length + 1); len++) best = Math.min(best, editDistance(qw, w.slice(0, len)));
+    return best <= max ? best : Infinity;
+  }
+  function searchSpecies(raw) {
+    const q = normalize(raw.trim());
+    if (!q) return [];
+    const qWords = q.split(/[^a-z0-9]+/).filter(Boolean);
+    const scored = [];
+    for (const sp of SPECIES) {
+      const name = `${normalize(sp.fr)} ${normalize(sp.sci)}`;
+      if (name.includes(q)) { scored.push([0, sp]); continue; }
+      const words = name.split(/[^a-z0-9]+/).filter(Boolean);
+      let total = 0;
+      for (const qw of qWords) {
+        const g = Math.min(...words.map((w) => wordGap(qw, w)));
+        if (g === Infinity) { total = Infinity; break; }
+        total += g;
+      }
+      if (total !== Infinity) scored.push([1 + total, sp]);
+    }
+    return scored.sort((a, b) => a[0] - b[0]).map(([, sp]) => sp);
+  }
+
   // Liste rapide : un toucher sur une espèce suffit.
+  const speciesRow = (sp) => `<button type="button" class="sp-row" data-quick="${sp.id}">${refPhoto(sp, "row")}<span class="sp-row-txt"><span class="fr">${esc(sp.fr)} ${speciesBadges(sp)}</span><span class="latin">${esc(sp.sci)}</span></span></button>`;
   function renderSpeciesQuick() {
-    const q = normalize($("#species-filter").value.trim());
-    let list = SPECIES.filter(
-      (sp) => (q ? normalize(sp.fr).includes(q) || normalize(sp.sci).includes(q) : sp.group === state.draft.group)
-    );
-    const row = (sp) => `<button type="button" class="sp-row" data-quick="${sp.id}">${refPhoto(sp, "row")}<span class="sp-row-txt"><span class="fr">${esc(sp.fr)} ${speciesBadges(sp)}</span><span class="latin">${esc(sp.sci)}</span></span></button>`;
+    const raw = $("#species-filter").value.trim();
+    const q = normalize(raw);
+    const chosen = state.draft.speciesId && SPECIES_BY_ID[state.draft.speciesId];
+    const unknown = !chosen && state.draft.idMethod === "groupe seulement";
+    const choosing = !chosen && !unknown;
+    // La recherche est visible dès l'ouverture : pas besoin de choisir le groupe avant.
+    $("#species-search-wrap").hidden = !choosing;
+    $("#group-chips").hidden = choosing && !!q;
+    // Espèces récentes (tous groupes) avant même le choix du groupe.
+    const recentAll = (state.recent || []).map((id) => SPECIES_BY_ID[id]).filter(Boolean);
+    const recentTop = choosing && !q && !state.draft.group && recentAll.length > 0;
+    $("#species-recent").hidden = !recentTop;
+    $("#species-recent").innerHTML = recentTop ? `<p class="quick-head">Vos espèces récentes</p>${recentAll.slice(0, 6).map(speciesRow).join("")}` : "";
+    const picker = $("#species-picker");
+    picker.hidden = !choosing || (!q && !state.draft.group);
+    if (picker.hidden) return;
+    let list = q ? searchSpecies(raw) : SPECIES.filter((sp) => sp.group === state.draft.group);
+    const row = speciesRow;
     let recentHtml = "";
     if (!q) {
       const recent = (state.recent || []).map((id) => SPECIES_BY_ID[id]).filter((sp) => sp && sp.group === state.draft.group);
@@ -483,11 +559,20 @@
   }
 
   $("#species-filter").addEventListener("input", renderSpeciesQuick);
-  $("#species-quick").addEventListener("click", (e) => {
+
+  // Après le choix de l'espèce, la certitude (seul choix obligatoire restant) vient à l'écran.
+  function revealCertitude() {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("#certitude-seg").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  }
+
+  function onQuickClick(e) {
     if (e.target.closest("[data-other]")) {
+      const typed = $("#species-filter").value.trim();
       state.draft.speciesId = null;
       state.draft.idMethod = "groupe seulement";
-      state.draft.autreEspece = $("#species-filter").value.trim();
+      state.draft.autreEspece = typed;
+      // Sans groupe choisi, on le demande ensuite (le nom tapé est gardé).
       renderSelectedSpecies();
       return;
     }
@@ -497,21 +582,23 @@
     state.draft.speciesId = sp.id;
     state.draft.group = sp.group;
     state.draft.idMethod = $("#species-filter").value.trim() ? "liste (recherche)" : "liste";
+    $("#species-filter").value = "";
     renderGroupChips();
     renderSelectedSpecies();
-  });
+    revealCertitude();
+  }
+  $("#species-quick").addEventListener("click", onQuickClick);
+  $("#species-recent").addEventListener("click", onQuickClick);
 
   function renderSelectedSpecies() {
     const box = $("#species-selected");
-    const picker = $("#species-picker");
     const sp = state.draft.speciesId && SPECIES_BY_ID[state.draft.speciesId];
     const unknown = !sp && state.draft.idMethod === "groupe seulement";
     box.hidden = !sp && !unknown;
-    picker.hidden = !!sp || unknown || !state.draft.group;
-    if (!picker.hidden) {
-      $("#species-filter").value = "";
-      renderSpeciesQuick();
-    }
+    if (sp || unknown) $("#species-filter").value = "";
+    renderSpeciesQuick();
+    const again = $("#btn-again");
+    if (again) again.hidden = !!(sp || unknown);
     const change = `<button type="button" class="btn-link change" id="btn-change-species">Changer</button>`;
     if (sp) {
       box.innerHTML = `${change}<div class="sel-main">${refPhoto(sp, "sel")}<div><span class="fr">${esc(sp.fr)}</span><span class="latin">${esc(sp.sci)}</span></div></div>
@@ -918,7 +1005,9 @@
       else msg = "Fiche enregistrée. Votre carnet a déjà une fiche aussi complète pour cette espèce : merci, chaque fiche compte pour les chercheurs.";
       if (isNew) msg += `<br>${b.unconfirmed ? "Ajoutée à votre carnet, à confirmer avec une photo prise sur place" : "Nouvelle espèce dans votre carnet"} : ${esc(sp.fr)}.`;
     }
-    show("list");
+    // Nouvelle fiche : on reste sur la saisie, prête pour la suivante.
+    if (wasEditing) show("list");
+    else await openForm(null);
     // La fête seulement quand l'espèce entre vraiment au carnet (photo prise sur place).
     const wasVerified = sp && before.perSpecies[obs.speciesId] && before.perSpecies[obs.speciesId].photo;
     const isNewSp = sp && !b.protected && !b.unconfirmed && !wasVerified;
@@ -984,8 +1073,7 @@
     const body = $("#identify-body");
     let html = "";
     if (s.query) {
-      const q = normalize(s.query);
-      const res = SPECIES.filter((sp) => normalize(sp.fr).includes(q) || normalize(sp.sci).includes(q));
+      const res = searchSpecies(s.query);
       $("#identify-title").textContent = "Recherche";
       html = res.length ? res.map(speciesCard).join("") : `<p class="muted">Aucune espèce trouvée dans la liste.</p>`;
       body.innerHTML = html;
