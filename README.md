@@ -14,16 +14,25 @@ C'est un **outil de collecte**, pas d'analyse.
 - **Identification guidée sans IA** : groupe → forme (poissons) → fiches
   d'espèces avec indices. Bouton « Je ne sais pas » pour garder seulement le
   groupe. La méthode d'identification est enregistrée.
+  Recherche visible dès l'ouverture, sur toutes les espèces, tolérante aux
+  fautes de frappe ; espèces récentes proposées avant le choix du groupe ;
+  « même espèce que la fiche précédente » pendant une sortie.
 - **Carnet d'espèces** à compléter, avec des règles pensées pour rester
   scientifique : relâché = gardé = observé ; espèce protégée = 0 point ;
   la certitude ne change pas les points ; on récompense les fiches complètes.
   Contre la triche : points seulement avec une photo prise sur place (date de
   prise de vue lue dans la photo, à moins de 24 h de la fiche). C'est un frein,
   pas une preuve : une date peut être modifiée.
+  Ni la quantité ni la nouveauté : chaque espèce rapporte les points de sa
+  meilleure fiche, une seule fois (10 poissons en 10 fiches = pas plus qu'en
+  une). « Je ne sais pas » compte comme une espèce à identifier, une fois par
+  sortie et par groupe, pour ne pas pousser à deviner.
 - **Confidentialité** : tout reste sur le téléphone. Position exacte gardée
   localement ; à l'export, zone approximative (1, 5 ou 10 km, 5 km par défaut).
 - **Export** CSV (colonnes Darwin Core, le standard de la biodiversité) ou
   CSV + photos en .zip.
+  L'appli compte les fiches pas encore exportées (ou modifiées depuis le
+  dernier export) et l'affiche sur la liste des fiches et dans les Réglages.
 - **Hors ligne** : marche sans réseau une fois ouverte une première fois.
 
 Hors v1 : comptes, carte, classement, partage social, IA.

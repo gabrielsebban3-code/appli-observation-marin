@@ -1,6 +1,6 @@
 /* Interface de l'appli. Aucune bibliothèque externe, aucun outil de compilation. */
 (() => {
-  const APP_VERSION = "1.2.0";
+  const APP_VERSION = "1.6.0";
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -223,8 +223,14 @@
     const s = await loadOpenSortie();
     if (s) {
       const n = await sortieCount(s.id);
+      const last = (await DB.allObservations())
+        .filter((o) => o.sortieId === s.id && o.speciesId && SPECIES_BY_ID[o.speciesId])
+        .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))[0];
+      const again = last && !state.draft?.speciesId && state.draft?.idMethod !== "groupe seulement"
+        ? `<button type="button" class="btn-link sortie-empty" id="btn-again" data-obs="${last.id}">Même espèce que la fiche précédente : ${esc(SPECIES_BY_ID[last.speciesId].fr)}</button>`
+        : "";
       bar.innerHTML = `<p class="sortie-txt"><strong>Sortie en cours</strong> · ${s.mode === "peche" ? "pêche" : "plongée"} depuis ${esc(hourLabel(s.debut))} · ${n} fiche${n > 1 ? "s" : ""}</p>
-        <button type="button" class="btn small" id="btn-sortie-end">Terminer la sortie</button>`;
+        <button type="button" class="btn small" id="btn-sortie-end">Terminer la sortie</button>${again}`;
     } else {
       bar.innerHTML = `<button type="button" class="btn-link sortie-empty" id="btn-sortie-empty">Sortie terminée sans rien voir ni prendre ? La noter</button>`;
     }
@@ -248,6 +254,22 @@
   }
 
   $("#sortie-bar").addEventListener("click", async (e) => {
+    const again = e.target.closest("#btn-again");
+    if (again) {
+      // Même espèce, même méthode ; la certitude, la photo et les mesures restent à remplir.
+      const prev = await DB.getObservation(again.dataset.obs);
+      if (!prev) return;
+      Object.assign(state.draft, { mode: prev.mode, group: prev.group, speciesId: prev.speciesId, idMethod: prev.idMethod, methodePeche: prev.methodePeche || null });
+      setSeg("mode-seg", state.draft.mode);
+      setSeg("methode-seg", state.draft.methodePeche);
+      applyMode();
+      renderGroupChips();
+      renderSelectedSpecies();
+      again.remove();
+      scheduleDraftSave();
+      revealCertitude();
+      return;
+    }
     if (e.target.closest("#btn-sortie-end") && state.sortie) {
       openSortieModal({ ...state.sortie });
     } else if (e.target.closest("#btn-sortie-empty")) {
@@ -324,8 +346,11 @@
   document.addEventListener("click", (e) => {
     const go = e.target.closest("[data-go]");
     if (!go) return;
-    if (go.dataset.go === "form") openForm(null);
-    else show(go.dataset.go);
+    if (go.dataset.go === "form") {
+      // Une fiche commencée n'est jamais effacée par l'onglet « Nouvelle ».
+      if (state.draft && !state.editing) show("form");
+      else openForm(null);
+    } else show(go.dataset.go);
   });
 
   // ---------- Premier lancement ----------
@@ -338,9 +363,26 @@
     show("list");
   });
 
+  // ---------- Suivi de l'export ----------
+  // Une fiche est « à exporter » si elle n'a jamais été exportée, ou si elle a
+  // été modifiée depuis. C'est le seul moyen pour qu'elle arrive aux chercheurs.
+  function isPendingExport(o) {
+    return !o.exportedAt || (o.updatedAt && o.updatedAt > o.exportedAt);
+  }
+  function pendingText(n) {
+    return n === 1 ? "1 fiche pas encore exportée" : `${n} fiches pas encore exportées`;
+  }
+  function dayLabel(iso) {
+    const d = new Date(iso);
+    return isNaN(d) ? "" : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  }
+
   // ---------- Liste ----------
   async function renderList() {
     const obs = (await DB.allObservations()).sort((a, b) => (b.datetime || "").localeCompare(a.datetime || ""));
+    const pending = obs.filter(isPendingExport).length;
+    $("#export-pending").hidden = pending === 0;
+    $("#export-pending-txt").textContent = `${pendingText(pending)}. ${pending === 1 ? "Elle ne quitte ce téléphone que si vous l'exportez." : "Elles ne quittent ce téléphone que si vous les exportez."}`;
     const c = Scoring.carnet(obs);
     $("#stat-fiches").textContent = obs.length;
     $("#stat-especes").textContent = Object.keys(c.perSpecies).length;
@@ -441,13 +483,67 @@
     renderSelectedSpecies();
   });
 
+  // Recherche d'espèce tolérante aux fautes de frappe (« loupe », « rouje »…).
+  function editDistance(a, b) {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++)
+      for (let j = 1; j <= b.length; j++) {
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+    return d[a.length][b.length];
+  }
+  // Écart entre un mot tapé et le début d'un mot du nom (0 = identique).
+  function wordGap(qw, w) {
+    if (w.startsWith(qw)) return 0;
+    const max = qw.length >= 7 ? 2 : qw.length >= 4 ? 1 : 0;
+    if (!max) return Infinity;
+    let best = Infinity;
+    for (let len = Math.max(1, qw.length - 1); len <= Math.min(w.length, qw.length + 1); len++) best = Math.min(best, editDistance(qw, w.slice(0, len)));
+    return best <= max ? best : Infinity;
+  }
+  function searchSpecies(raw) {
+    const q = normalize(raw.trim());
+    if (!q) return [];
+    const qWords = q.split(/[^a-z0-9]+/).filter(Boolean);
+    const scored = [];
+    for (const sp of SPECIES) {
+      const name = `${normalize(sp.fr)} ${normalize(sp.sci)}`;
+      if (name.includes(q)) { scored.push([0, sp]); continue; }
+      const words = name.split(/[^a-z0-9]+/).filter(Boolean);
+      let total = 0;
+      for (const qw of qWords) {
+        const g = Math.min(...words.map((w) => wordGap(qw, w)));
+        if (g === Infinity) { total = Infinity; break; }
+        total += g;
+      }
+      if (total !== Infinity) scored.push([1 + total, sp]);
+    }
+    return scored.sort((a, b) => a[0] - b[0]).map(([, sp]) => sp);
+  }
+
   // Liste rapide : un toucher sur une espèce suffit.
+  const speciesRow = (sp) => `<button type="button" class="sp-row" data-quick="${sp.id}">${refPhoto(sp, "row")}<span class="sp-row-txt"><span class="fr">${esc(sp.fr)} ${speciesBadges(sp)}</span><span class="latin">${esc(sp.sci)}</span></span></button>`;
   function renderSpeciesQuick() {
-    const q = normalize($("#species-filter").value.trim());
-    let list = SPECIES.filter(
-      (sp) => (q ? normalize(sp.fr).includes(q) || normalize(sp.sci).includes(q) : sp.group === state.draft.group)
-    );
-    const row = (sp) => `<button type="button" class="sp-row" data-quick="${sp.id}">${refPhoto(sp, "row")}<span class="sp-row-txt"><span class="fr">${esc(sp.fr)} ${speciesBadges(sp)}</span><span class="latin">${esc(sp.sci)}</span></span></button>`;
+    const raw = $("#species-filter").value.trim();
+    const q = normalize(raw);
+    const chosen = state.draft.speciesId && SPECIES_BY_ID[state.draft.speciesId];
+    const unknown = !chosen && state.draft.idMethod === "groupe seulement";
+    const choosing = !chosen && !unknown;
+    // La recherche est visible dès l'ouverture : pas besoin de choisir le groupe avant.
+    $("#species-search-wrap").hidden = !choosing;
+    $("#group-chips").hidden = choosing && !!q;
+    // Espèces récentes (tous groupes) avant même le choix du groupe.
+    const recentAll = (state.recent || []).map((id) => SPECIES_BY_ID[id]).filter(Boolean);
+    const recentTop = choosing && !q && !state.draft.group && recentAll.length > 0;
+    $("#species-recent").hidden = !recentTop;
+    $("#species-recent").innerHTML = recentTop ? `<p class="quick-head">Vos espèces récentes</p>${recentAll.slice(0, 6).map(speciesRow).join("")}` : "";
+    const picker = $("#species-picker");
+    picker.hidden = !choosing || (!q && !state.draft.group);
+    if (picker.hidden) return;
+    let list = q ? searchSpecies(raw) : SPECIES.filter((sp) => sp.group === state.draft.group);
+    const row = speciesRow;
     let recentHtml = "";
     if (!q) {
       const recent = (state.recent || []).map((id) => SPECIES_BY_ID[id]).filter((sp) => sp && sp.group === state.draft.group);
@@ -463,11 +559,20 @@
   }
 
   $("#species-filter").addEventListener("input", renderSpeciesQuick);
-  $("#species-quick").addEventListener("click", (e) => {
+
+  // Après le choix de l'espèce, la certitude (seul choix obligatoire restant) vient à l'écran.
+  function revealCertitude() {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("#certitude-seg").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  }
+
+  function onQuickClick(e) {
     if (e.target.closest("[data-other]")) {
+      const typed = $("#species-filter").value.trim();
       state.draft.speciesId = null;
       state.draft.idMethod = "groupe seulement";
-      state.draft.autreEspece = $("#species-filter").value.trim();
+      state.draft.autreEspece = typed;
+      // Sans groupe choisi, on le demande ensuite (le nom tapé est gardé).
       renderSelectedSpecies();
       return;
     }
@@ -477,21 +582,23 @@
     state.draft.speciesId = sp.id;
     state.draft.group = sp.group;
     state.draft.idMethod = $("#species-filter").value.trim() ? "liste (recherche)" : "liste";
+    $("#species-filter").value = "";
     renderGroupChips();
     renderSelectedSpecies();
-  });
+    revealCertitude();
+  }
+  $("#species-quick").addEventListener("click", onQuickClick);
+  $("#species-recent").addEventListener("click", onQuickClick);
 
   function renderSelectedSpecies() {
     const box = $("#species-selected");
-    const picker = $("#species-picker");
     const sp = state.draft.speciesId && SPECIES_BY_ID[state.draft.speciesId];
     const unknown = !sp && state.draft.idMethod === "groupe seulement";
     box.hidden = !sp && !unknown;
-    picker.hidden = !!sp || unknown || !state.draft.group;
-    if (!picker.hidden) {
-      $("#species-filter").value = "";
-      renderSpeciesQuick();
-    }
+    if (sp || unknown) $("#species-filter").value = "";
+    renderSpeciesQuick();
+    const again = $("#btn-again");
+    if (again) again.hidden = !!(sp || unknown);
     const change = `<button type="button" class="btn-link change" id="btn-change-species">Changer</button>`;
     if (sp) {
       box.innerHTML = `${change}<div class="sel-main">${refPhoto(sp, "sel")}<div><span class="fr">${esc(sp.fr)}</span><span class="latin">${esc(sp.sci)}</span></div></div>
@@ -537,6 +644,7 @@
     state.photoRemoved = false;
     showPhoto(state.photoBlob);
     e.target.value = "";
+    scheduleDraftSave();
   });
 
   $("#btn-photo-remove").addEventListener("click", () => {
@@ -637,15 +745,81 @@
   ["certitude-seg", "methode-seg", "devenir-seg"].forEach((id) => bindSeg(id, { "certitude-seg": "certitude", "methode-seg": "methodePeche", "devenir-seg": "devenir" }[id]));
   bindSeg("mode-seg", "mode");
 
+  // ---------- Brouillon ----------
+  // La fiche en cours est gardée sur le téléphone à chaque changement : si
+  // l'appli est fermée (appel, batterie, mauvais geste), on la retrouve.
+  const DRAFT_FIELDS = ["#f-nombre", "#f-datetime", "#f-lat", "#f-lon", "#f-profondeur", "#f-temperature", "#f-fond", "#f-comportement", "#f-longueur", "#f-poids", "#f-notes"];
+  const USER_FIELDS = ["#f-profondeur", "#f-temperature", "#f-fond", "#f-comportement", "#f-longueur", "#f-poids", "#f-notes"];
+  let draftTimer = null;
+
+  // L'utilisateur a-t-il commencé quelque chose ? (la date et le GPS se remplissent seuls)
+  function draftTouched() {
+    const d = state.draft;
+    if (!d || state.editing) return false;
+    return !!(d.group || d.speciesId || d.certitude || d.devenir || d.methodePeche || state.photoBlob || $("#f-repere").checked ||
+      USER_FIELDS.some((id) => $(id).value !== "") || $("#f-nombre").value !== "1");
+  }
+
+  function scheduleDraftSave() {
+    if (state.editing || !state.draft) return;
+    $("#btn-discard").hidden = !draftTouched();
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(saveDraft, 150);
+  }
+
+  async function saveDraft() {
+    clearTimeout(draftTimer);
+    if (state.editing || !state.draft) return;
+    try {
+      if (!draftTouched()) return await DB.setSetting("draft", null);
+      const fields = {};
+      DRAFT_FIELDS.forEach((id) => (fields[id] = $(id).value));
+      fields.repere = $("#f-repere").checked;
+      await DB.setSetting("draft", { draft: { ...state.draft }, fields, photoBlob: state.photoBlob || null, photoDate: state.photoDate || null, savedAt: new Date().toISOString() });
+    } catch (e) {
+      /* stockage indisponible : la saisie reste à l'écran */
+    }
+  }
+
+  async function clearDraft() {
+    clearTimeout(draftTimer);
+    try {
+      await DB.setSetting("draft", null);
+    } catch (e) {
+      /* rien à faire */
+    }
+  }
+
+  ["input", "change", "click"].forEach((ev) => $("#obs-form").addEventListener(ev, () => setTimeout(scheduleDraftSave, 0)));
+  document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && saveDraft());
+  window.addEventListener("pagehide", () => saveDraft());
+
+  $("#btn-discard").addEventListener("click", async () => {
+    state.draft = null;
+    await clearDraft();
+    await openForm(null);
+    toast("Fiche vidée.");
+  });
+
   async function openForm(obs) {
     state.editing = obs || null;
     state.photoBlob = null;
-    state.photoDate = obs?.photoDate || null;
+    let saved = null;
+    if (!obs) {
+      try {
+        saved = await DB.getSetting("draft");
+      } catch (e) {
+        saved = null;
+      }
+    }
+    state.photoDate = obs?.photoDate || saved?.photoDate || null;
     state.photoRemoved = false;
     const defaultMode = state.lastMode || (state.role === "peche" ? "peche" : "plongee");
     state.draft = obs
       ? { ...obs }
-      : { mode: defaultMode, group: null, speciesId: null, idMethod: null, certitude: null, methodePeche: null, devenir: null, gpsAccuracy: null };
+      : saved
+        ? { ...saved.draft }
+        : { mode: defaultMode, group: null, speciesId: null, idMethod: null, certitude: null, methodePeche: null, devenir: null, gpsAccuracy: null };
 
     // Espèces notées récemment (8 au plus, la plus récente d'abord).
     const past = (await DB.allObservations()).filter((o) => o.speciesId).sort((a, b) => (b.datetime || "").localeCompare(a.datetime || ""));
@@ -673,11 +847,17 @@
     f("#f-poids", obs?.poidsG);
     f("#f-notes", obs?.notes);
     $("#f-repere").checked = !!obs?.repereTaille;
-    $("#gps-status").textContent = obs?.lat != null ? "Position enregistrée." : "";
+    if (saved) {
+      DRAFT_FIELDS.forEach((id) => ($(id).value = saved.fields[id] ?? ""));
+      $("#f-repere").checked = !!saved.fields.repere;
+    }
+    const hasPos = obs?.lat != null || !!saved?.fields["#f-lat"];
+    $("#gps-status").textContent = hasPos ? "Position enregistrée." : "";
     $$("details.more", $("#obs-form")).forEach((d) => (d.open = false));
     setWhereEdit(false);
     $("#form-error").hidden = true;
     $("#btn-delete").hidden = !obs;
+    $("#btn-discard").hidden = !saved;
     $("#btn-save").textContent = obs ? "Enregistrer les modifications" : "Enregistrer l'observation";
 
     showPhoto(null);
@@ -685,13 +865,45 @@
       const blob = await DB.getPhoto(obs.id);
       if (blob) showPhoto(blob);
     }
+    if (saved?.photoBlob) {
+      state.photoBlob = saved.photoBlob;
+      showPhoto(saved.photoBlob);
+    }
     show("form");
     updateReadout();
-    if (!obs) locate();
+    // Fiche reprise : on garde la position notée au moment de l'observation.
+    if (!obs && !hasPos) locate();
+    if (saved) toast("Fiche en cours reprise là où vous l'aviez laissée.");
+  }
+
+  function saveErrorText(err) {
+    const full = err && (err.name === "QuotaExceededError" || /quota/i.test(String(err.message || err.name || "")));
+    return full
+      ? "La fiche n'a pas été enregistrée : le téléphone manque de place. Votre saisie est gardée à l'écran. Exportez vos fiches (Réglages) ou libérez de la place, puis touchez à nouveau Enregistrer."
+      : "La fiche n'a pas été enregistrée à cause d'une erreur du téléphone. Votre saisie est gardée à l'écran : touchez à nouveau Enregistrer.";
   }
 
   $("#obs-form").addEventListener("submit", async (e) => {
     e.preventDefault();
+    // Un seul enregistrement à la fois : un double toucher ne crée pas deux fiches.
+    if (state.saving) return;
+    state.saving = true;
+    $("#btn-save").disabled = true;
+    try {
+      await submitForm();
+    } catch (err) {
+      const box = $("#form-error");
+      box.textContent = saveErrorText(err);
+      box.hidden = false;
+      box.scrollIntoView({ behavior: "smooth", block: "center" });
+      saveDraft();
+    } finally {
+      state.saving = false;
+      $("#btn-save").disabled = false;
+    }
+  });
+
+  async function submitForm() {
     const d = state.draft;
     const errors = [];
     if (!d.group) errors.push("Choisissez un groupe (poisson, crabe…).");
@@ -765,13 +977,18 @@
       dureePecheMin: state.editing?.dureePecheMin ?? null,
       nombreEngins: state.editing?.nombreEngins ?? null,
       sortieId: state.editing?.sortieId || null,
+      // Date du dernier export (une fiche modifiée depuis repasse « à exporter »).
+      exportedAt: state.editing?.exportedAt || null,
     };
 
     if (!obs.sortieId) obs.sortieId = await attachToSortie(obs);
     const before = Scoring.carnet(await DB.allObservations());
-    if (state.photoBlob) await DB.putPhoto(id, state.photoBlob);
-    else if (!hasPhoto && hadPhoto) await DB.deletePhoto(id);
-    await DB.putObservation(obs);
+    await DB.saveObservation(obs, state.photoBlob, !hasPhoto && hadPhoto);
+    // Enregistrée : la fiche en cours n'est plus un brouillon.
+    const wasEditing = !!state.editing;
+    state.draft = null;
+    if (!wasEditing) await clearDraft();
+    checkStorage();
     const after = Scoring.carnet(await DB.allObservations());
 
     const b = Scoring.breakdown(obs);
@@ -782,15 +999,21 @@
     } else {
       const gained = after.total - before.total;
       const isNew = sp && !before.perSpecies[obs.speciesId];
-      msg = `Fiche enregistrée${state.editing ? "" : ` · <strong>+${gained} pts</strong>`}`;
-      if (isNew) msg += `<br>Nouvelle espèce dans votre carnet : ${esc(sp.fr)} !`;
-      if (b.unconfirmed) msg += `<br><span class="small">Sans photo prise sur place, la fiche est gardée mais ne rapporte pas de points.</span>`;
+      if (gained > 0) msg = `Fiche enregistrée · <strong>+${gained} pts</strong>`;
+      else if (b.unconfirmed) msg = "Fiche enregistrée. Sans photo prise sur place, elle ne rapporte pas de points, mais elle reste utile aux chercheurs.";
+      else if (gained < 0) msg = `Fiche enregistrée · ${gained} pts (fiche moins complète qu'avant)`;
+      else msg = "Fiche enregistrée. Votre carnet a déjà une fiche aussi complète pour cette espèce : merci, chaque fiche compte pour les chercheurs.";
+      if (isNew) msg += `<br>${b.unconfirmed ? "Ajoutée à votre carnet, à confirmer avec une photo prise sur place" : "Nouvelle espèce dans votre carnet"} : ${esc(sp.fr)}.`;
     }
-    show("list");
-    const isNewSp = sp && !b.protected && !before.perSpecies[obs.speciesId];
-    if (isNewSp && !state.editing) celebrate(sp, after.total - before.total);
-    else toast(msg, 4500);
-  });
+    // Nouvelle fiche : on reste sur la saisie, prête pour la suivante.
+    if (wasEditing) show("list");
+    else await openForm(null);
+    // La fête seulement quand l'espèce entre vraiment au carnet (photo prise sur place).
+    const wasVerified = sp && before.perSpecies[obs.speciesId] && before.perSpecies[obs.speciesId].photo;
+    const isNewSp = sp && !b.protected && !b.unconfirmed && !wasVerified;
+    if (isNewSp && !wasEditing && after.total > before.total) celebrate(sp, after.total - before.total);
+    else toast(msg, 5000);
+  }
 
   $("#btn-delete").addEventListener("click", async () => {
     if (!state.editing) return;
@@ -850,8 +1073,7 @@
     const body = $("#identify-body");
     let html = "";
     if (s.query) {
-      const q = normalize(s.query);
-      const res = SPECIES.filter((sp) => normalize(sp.fr).includes(q) || normalize(sp.sci).includes(q));
+      const res = searchSpecies(s.query);
       $("#identify-title").textContent = "Recherche";
       html = res.length ? res.map(speciesCard).join("") : `<p class="muted">Aucune espèce trouvée dans la liste.</p>`;
       body.innerHTML = html;
@@ -895,6 +1117,7 @@
       renderGroupChips();
       renderSelectedSpecies();
       closeIdentify();
+      scheduleDraftSave();
     } else if (none) {
       state.draft.group = s.group;
       state.draft.speciesId = null;
@@ -902,6 +1125,7 @@
       renderGroupChips();
       renderSelectedSpecies();
       closeIdentify();
+      scheduleDraftSave();
     }
   });
 
@@ -910,11 +1134,9 @@
     const P = Scoring.POINTS;
     $("#rules-list").innerHTML = [
       `Les points ne comptent qu'avec une photo prise sur place : l'appli lit sa date de prise de vue, qui doit être à moins de 24 h de la fiche. Sans elle, la fiche est gardée et exportée, l'espèce est « à confirmer », sans points.`,
-      `Chaque fiche avec photo : +${P.fiche}`,
-      `Photo : +${P.photo} · avec un repère de taille : +${P.repere} de plus`,
-      `Position : +${P.position} · profondeur : +${P.profondeur}`,
-      `Longueur mesurée (pêche) ou température de l'eau (plongée) : +${P.mesure}`,
-      `Première fiche d'une espèce : +${P.nouvelleEspece}`,
+      `Chaque espèce rapporte les points de sa meilleure fiche, une seule fois. Une autre fiche de la même espèce ne rapporte rien de plus, sauf si elle est plus complète. Noter plus, ou prendre plus, ne rapporte donc rien.`,
+      `Points d'une fiche : fiche avec photo +${P.fiche} · photo +${P.photo} · repère de taille +${P.repere} · position +${P.position} · profondeur +${P.profondeur} · longueur mesurée (pêche) ou température de l'eau (plongée) +${P.mesure}`,
+      `« Je ne sais pas » vaut autant qu'une espèce nommée : une fiche sans espèce compte comme une espèce à identifier, une fois par sortie et par groupe.`,
       `Une prise relâchée, une prise gardée et une simple observation valent exactement pareil.`,
       `Votre certitude ne change pas les points : dire « incertain » ou « je ne sais pas » est toujours bienvenu.`,
       `Les espèces protégées ne rapportent jamais de point. Observez-les sans les prélever.`,
@@ -986,7 +1208,12 @@
     $("#settings-precision").value = String(state.precision);
     const obs = await DB.allObservations();
     const photos = obs.filter((o) => o.hasPhoto).length;
-    $("#export-summary").textContent = `${obs.length} fiche${obs.length > 1 ? "s" : ""}, dont ${photos} avec photo.`;
+    const pending = obs.filter(isPendingExport).length;
+    const last = await DB.getSetting("lastExportAt");
+    $("#export-summary").textContent =
+      `${obs.length} fiche${obs.length > 1 ? "s" : ""}, dont ${photos} avec photo. ` +
+      (obs.length ? (pending ? `${pendingText(pending)}.` : "Toutes ont été exportées.") : "") +
+      (last ? ` Dernier export : ${dayLabel(last)}.` : obs.length ? " Aucun export pour l'instant." : "");
     $("#species-total").textContent = SPECIES.length;
     $("#app-version").textContent = APP_VERSION;
   }
@@ -1016,7 +1243,21 @@
     const sorties = await DB.allSorties();
     if (!obs.length && !sorties.length) return toast("Aucune fiche à exporter.");
     await Exporter.exportCSV(obs, { ...exportOptions(), sorties });
+    await markAllExported(obs, sorties);
   });
+
+  // Après un export : chaque fiche et sortie reçoit la date de l'export.
+  async function markAllExported(obs, sorties) {
+    const at = new Date().toISOString();
+    try {
+      await DB.markExported(obs.map((o) => o.id), sorties.map((s) => s.id), at);
+      await DB.setSetting("lastExportAt", at);
+      toast(`Fichier créé avec ${obs.length} fiche${obs.length > 1 ? "s" : ""}. Envoyez-le au laboratoire ou à l'association de votre choix.`, 5000);
+    } catch (e) {
+      /* le fichier est créé ; seul le compteur ne sera pas à jour */
+    }
+    renderSettings();
+  }
 
   // Photos de référence : rangées dans le même cache que celui du service
   // worker, pour être visibles en mer. Lancé tout seul à l'ouverture si le
@@ -1071,6 +1312,7 @@
     if (!obs.length && !sorties.length) return toast("Aucune fiche à exporter.");
     toast("Préparation du fichier…");
     await Exporter.exportZip(obs, { ...exportOptions(), sorties });
+    await markAllExported(obs, sorties);
   });
 
   $("#btn-wipe").addEventListener("click", async () => {
@@ -1103,6 +1345,18 @@
     DB.setSetting("privacySeen", true);
   });
 
+  // Prévient AVANT que le stockage soit plein (sinon les fiches ne s'enregistrent plus).
+  async function checkStorage() {
+    try {
+      if (!navigator.storage || !navigator.storage.estimate) return;
+      const { usage = 0, quota = 0 } = await navigator.storage.estimate();
+      const low = quota > 0 && (quota - usage < 50 * 1024 * 1024 || usage / quota > 0.9);
+      $("#storage-note").hidden = !low;
+    } catch (e) {
+      /* estimation indisponible */
+    }
+  }
+
   // ---------- Démarrage ----------
   (async () => {
     updateOnline();
@@ -1118,6 +1372,7 @@
     $("#privacy-note").hidden = !!(await DB.getSetting("privacySeen"));
     updateLevel(Scoring.carnet(await DB.allObservations()).total);
     openForm(null);
+    checkStorage();
     // Photos de référence : téléchargées dès la première ouverture avec réseau.
     const cached = (await DB.getSetting("photosCachedV2")) || 0;
     if (navigator.onLine && cached < Object.keys(PHOTOS).length) {
