@@ -438,8 +438,13 @@
     });
   }
 
+  const MODE_HINT = {
+    plongee: "Fiche de plongée : vous pourrez noter la température de l'eau, le type de fond et le comportement.",
+    peche: "Fiche de pêche : vous pourrez noter la longueur, si l'animal est relâché ou gardé, la méthode et le poids.",
+  };
   function applyMode() {
     $$("[data-only]").forEach((el) => (el.hidden = el.dataset.only !== state.draft.mode));
+    $("#mode-hint").textContent = MODE_HINT[state.draft.mode] || "";
   }
 
   // Ce que « longueur » veut dire selon l'animal, pour des mesures comparables.

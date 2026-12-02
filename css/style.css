@@ -144,6 +144,11 @@ textarea { resize: vertical; min-height: 96px; }
 
 }
 .seg button.on { background: var(--navy); color: #fff; }
+/* Plongée / pêche : un dessin dans chaque bouton et un rappel de ce qui change */
+#mode-seg button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 76px; }
+#mode-seg .mode-art { width: 56px; height: 28px; color: var(--navy); }
+#mode-seg button.on .mode-art { color: #fff; }
+.mode-hint { margin: 8px 2px 12px; font-size: .92rem; color: var(--muted); }
 
 /* Groupes : 3 puis 2, sans trou */
 .group-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
