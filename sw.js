@@ -3,7 +3,7 @@
  * Quand vous modifiez un fichier de l'appli, augmentez CACHE_VERSION
  * pour que les téléphones téléchargent la nouvelle version.
  */
-const CACHE_VERSION = "v1.9.0";
+const CACHE_VERSION = "v1.10.0";
 const PREFIX = "obs-marines-";
 const CACHE = `${PREFIX}${CACHE_VERSION}`;
 const FILES = [
@@ -16,6 +16,7 @@ const FILES = [
   "js/export.js",
   "js/drawings.js",
   "js/photos.js",
+  "js/exif.js",
   "fonts/fraunces-latin-soft-normal.woff2",
   "fonts/fraunces-latin-soft-italic.woff2",
   "fonts/atkinson-hyperlegible-latin-400-normal.woff2",

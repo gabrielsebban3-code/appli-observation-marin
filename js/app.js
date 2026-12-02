@@ -1,6 +1,6 @@
 /* Interface de l'appli. Aucune bibliothèque externe, aucun outil de compilation. */
 (() => {
-  const APP_VERSION = "1.1.0";
+  const APP_VERSION = "1.2.0";
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -527,10 +527,13 @@
   $("#f-photo").addEventListener("change", async (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
+    // Date de prise de vue lue AVANT le ré-encodage (qui efface les métadonnées).
+    const photoDate = await Exif.dateTaken(file);
     const blob = await resizePhoto(file);
     e.target.value = "";
     if (!blob) return toast("Cette photo n'a pas pu être lue. Essayez-en une autre.");
     state.photoBlob = blob;
+    state.photoDate = photoDate;
     state.photoRemoved = false;
     showPhoto(state.photoBlob);
     e.target.value = "";
@@ -538,6 +541,7 @@
 
   $("#btn-photo-remove").addEventListener("click", () => {
     state.photoBlob = null;
+    state.photoDate = null;
     state.photoRemoved = true;
     showPhoto(null);
   });
@@ -554,6 +558,25 @@
       box.hidden = true;
     }
     $("#photo-zone").hidden = !!blob;
+    updatePhotoDateHint();
+  }
+
+  // Dit tout de suite si la photo comptera pour les points (date de prise de vue).
+  function updatePhotoDateHint() {
+    const el = $("#photo-date-hint");
+    if (!el) return;
+    if ($("#photo-preview").hidden) { el.textContent = ""; return; }
+    const d = state.photoDate;
+    const dt = $("#f-datetime").value || localDatetimeValue();
+    if (d && Exif.isRecent(d, dt)) {
+      el.textContent = `Photo prise le ${formatDate(d)} : elle compte pour les points.`;
+      el.classList.remove("warn");
+    } else {
+      el.textContent = d
+        ? `Photo prise le ${formatDate(d)}, à plus de 24 h de la fiche : la fiche est gardée, mais sans points.`
+        : "Date de prise de vue introuvable (image enregistrée ou transférée ?) : la fiche est gardée, mais sans points.";
+      el.classList.add("warn");
+    }
   }
 
   // GPS (fonctionne sans réseau : le GPS du téléphone suffit)
@@ -569,6 +592,7 @@
     }
   }
   ["#f-datetime", "#f-lat", "#f-lon"].forEach((id) => $(id).addEventListener("input", updateReadout));
+  $("#f-datetime").addEventListener("input", updatePhotoDateHint);
 
   function locate() {
     const status = $("#gps-status");
@@ -616,6 +640,7 @@
   async function openForm(obs) {
     state.editing = obs || null;
     state.photoBlob = null;
+    state.photoDate = obs?.photoDate || null;
     state.photoRemoved = false;
     const defaultMode = state.lastMode || (state.role === "peche" ? "peche" : "plongee");
     state.draft = obs
@@ -721,6 +746,9 @@
       certitude: d.certitude,
       nombre: numOrNull($("#f-nombre").value),
       hasPhoto,
+      // Date de prise de vue (EXIF) et contrôle « prise à moins de 24 h de la fiche ».
+      photoDate: hasPhoto ? state.photoDate || null : null,
+      photoRecente: hasPhoto && Exif.isRecent(state.photoDate, $("#f-datetime").value || localDatetimeValue()),
       repereTaille: hasPhoto && $("#f-repere").checked,
       notes: $("#f-notes").value.trim(),
       // plongée
@@ -756,7 +784,7 @@
       const isNew = sp && !before.perSpecies[obs.speciesId];
       msg = `Fiche enregistrée${state.editing ? "" : ` · <strong>+${gained} pts</strong>`}`;
       if (isNew) msg += `<br>Nouvelle espèce dans votre carnet : ${esc(sp.fr)} !`;
-      if (!obs.hasPhoto) msg += `<br><span class="small">Astuce : une photo avec un repère de taille rapporte plus.</span>`;
+      if (b.unconfirmed) msg += `<br><span class="small">Sans photo prise sur place, la fiche est gardée mais ne rapporte pas de points.</span>`;
     }
     show("list");
     const isNewSp = sp && !b.protected && !before.perSpecies[obs.speciesId];
@@ -881,7 +909,8 @@
   function renderRules() {
     const P = Scoring.POINTS;
     $("#rules-list").innerHTML = [
-      `Chaque fiche : +${P.fiche}`,
+      `Les points ne comptent qu'avec une photo prise sur place : l'appli lit sa date de prise de vue, qui doit être à moins de 24 h de la fiche. Sans elle, la fiche est gardée et exportée, l'espèce est « à confirmer », sans points.`,
+      `Chaque fiche avec photo : +${P.fiche}`,
       `Photo : +${P.photo} · avec un repère de taille : +${P.repere} de plus`,
       `Position : +${P.position} · profondeur : +${P.profondeur}`,
       `Longueur mesurée (pêche) ou température de l'eau (plongée) : +${P.mesure}`,
@@ -889,7 +918,7 @@
       `Une prise relâchée, une prise gardée et une simple observation valent exactement pareil.`,
       `Votre certitude ne change pas les points : dire « incertain » ou « je ne sais pas » est toujours bienvenu.`,
       `Les espèces protégées ne rapportent jamais de point. Observez-les sans les prélever.`,
-      `Médailles : 🥉 notée · 🥈 avec photo · 🥇 fiche complète (photo + repère + position + profondeur + mesure).`,
+      `Médailles : à confirmer (sans photo prise sur place) · avec photo · fiche complète (photo + repère + position + profondeur + mesure).`,
     ]
       .map((t) => `<li>${esc(t)}</li>`)
       .join("");
@@ -897,7 +926,7 @@
 
   // Médailles dessinées (pas d'emoji) : une pastille avec un liseré.
   const MEDAL_ICON = {
-    bronze: `<svg viewBox="0 0 20 20" class="medal-svg m-bronze"><circle cx="10" cy="10" r="7.5"/><circle cx="10" cy="10" r="4.5" class="in"/></svg>`,
+    bronze: `<svg viewBox="0 0 20 20" class="medal-svg m-aconfirmer"><circle cx="10" cy="10" r="7.5"/></svg>`,
     argent: `<svg viewBox="0 0 20 20" class="medal-svg m-argent"><circle cx="10" cy="10" r="7.5"/><circle cx="10" cy="10" r="4.5" class="in"/></svg>`,
     or: `<svg viewBox="0 0 20 20" class="medal-svg m-or"><circle cx="10" cy="10" r="7.5"/><circle cx="10" cy="10" r="4.5" class="in"/></svg>`,
     protegee: `<svg viewBox="0 0 20 20" class="medal-svg m-protegee"><path d="M10 2 L17 5 V10 C17 14 14 17 10 18 C6 17 3 14 3 10 V5 Z"/></svg>`,
@@ -910,7 +939,7 @@
     $("#carnet-points").textContent = c.total;
     updateLevel(c.total);
     renderRules();
-    const LEGEND = { bronze: "notée", argent: "avec photo", or: "fiche complète" };
+    const LEGEND = { bronze: "à confirmer", argent: "avec photo", or: "fiche complète" };
     $("#medal-legend").innerHTML =
       ["bronze", "argent", "or"].map((id) => `<span>${MEDAL_ICON[id]} ${LEGEND[id]}</span>`).join("") +
       `<span>${MEDAL_ICON.protegee} protégée, aucun point</span>`;

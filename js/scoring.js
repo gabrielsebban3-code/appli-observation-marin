@@ -11,6 +11,11 @@
  *    position, profondeur, mesure), pas seulement la nouveauté.
  * 4. Dire « incertain » ne coûte rien : la certitude n'influence pas les
  *    points, pour ne pas pousser à surestimer son identification.
+ * 5. Contre la triche (décidé le 2026-12-02) : une fiche ne rapporte des
+ *    points que si elle a une photo prise sur place, c'est-à-dire dont la
+ *    date de prise de vue (EXIF) est à moins de 24 h de la fiche. Sinon la
+ *    fiche est gardée et exportée, l'espèce est « à confirmer », 0 point.
+ *    Ce n'est pas une preuve (une date se modifie), c'est un frein.
  */
 const Scoring = (() => {
   const POINTS = {
@@ -28,6 +33,11 @@ const Scoring = (() => {
     return !!(sp && sp.protected);
   }
 
+  // Photo jointe ET prise à moins de 24 h de la fiche (voir js/exif.js).
+  function isVerified(obs) {
+    return !!(obs.hasPhoto && obs.photoRecente);
+  }
+
   function hasMesure(obs) {
     return obs.mode === "peche" ? isNum(obs.longueurCm) : isNum(obs.temperatureEau);
   }
@@ -39,6 +49,7 @@ const Scoring = (() => {
   // Détail des points d'une fiche (sans le bonus de nouvelle espèce).
   function breakdown(obs) {
     if (isProtected(obs)) return { total: 0, items: [], protected: true };
+    if (!isVerified(obs)) return { total: 0, items: [], protected: false, unconfirmed: true };
     const items = [["Fiche enregistrée", POINTS.fiche]];
     if (obs.hasPhoto) items.push(["Photo", POINTS.photo]);
     if (obs.hasPhoto && obs.repereTaille) items.push(["Repère de taille sur la photo", POINTS.repere]);
@@ -49,7 +60,7 @@ const Scoring = (() => {
   }
 
   function isComplete(obs) {
-    return obs.hasPhoto && obs.repereTaille && isNum(obs.lat) && isNum(obs.profondeur) && hasMesure(obs);
+    return isVerified(obs) && obs.repereTaille && isNum(obs.lat) && isNum(obs.profondeur) && hasMesure(obs);
   }
 
   // Calcule l'état du carnet à partir de toutes les fiches.
@@ -61,10 +72,14 @@ const Scoring = (() => {
       const b = breakdown(obs);
       total += b.total;
       if (!obs.speciesId || !SPECIES_BY_ID[obs.speciesId]) continue;
-      const entry = (perSpecies[obs.speciesId] ||= { count: 0, photo: false, complete: false });
-      if (!b.protected && entry.count === 0) total += POINTS.nouvelleEspece;
+      const entry = (perSpecies[obs.speciesId] ||= { count: 0, photo: false, complete: false, bonus: false });
+      // Bonus « nouvelle espèce » : une seule fois, à la première fiche vérifiée.
+      if (!b.protected && !b.unconfirmed && !entry.bonus) {
+        total += POINTS.nouvelleEspece;
+        entry.bonus = true;
+      }
       entry.count += 1;
-      if (obs.hasPhoto) entry.photo = true;
+      if (isVerified(obs)) entry.photo = true;
       if (isComplete(obs)) entry.complete = true;
     }
     return { total, perSpecies };
@@ -77,7 +92,7 @@ const Scoring = (() => {
     if (sp && sp.protected) return { id: "protegee", label: "Observée — espèce protégée, aucun point" };
     if (entry.complete) return { id: "or", label: "Fiche complète" };
     if (entry.photo) return { id: "argent", label: "Avec photo" };
-    return { id: "bronze", label: "Notée" };
+    return { id: "bronze", label: "À confirmer : photo prise sur place manquante" };
   }
 
   // Niveaux : seulement de la progression personnelle (pas de classement).
@@ -99,5 +114,5 @@ const Scoring = (() => {
     return { name: cur.name, rank: i + 1, next, progress };
   }
 
-  return { POINTS, LEVELS, breakdown, carnet, medal, level, isProtected, isComplete };
+  return { POINTS, LEVELS, breakdown, carnet, medal, level, isProtected, isComplete, isVerified };
 })();

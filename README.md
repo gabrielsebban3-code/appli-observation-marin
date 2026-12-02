@@ -17,6 +17,9 @@ C'est un **outil de collecte**, pas d'analyse.
 - **Carnet d'espèces** à compléter, avec des règles pensées pour rester
   scientifique : relâché = gardé = observé ; espèce protégée = 0 point ;
   la certitude ne change pas les points ; on récompense les fiches complètes.
+  Contre la triche : points seulement avec une photo prise sur place (date de
+  prise de vue lue dans la photo, à moins de 24 h de la fiche). C'est un frein,
+  pas une preuve : une date peut être modifiée.
 - **Confidentialité** : tout reste sur le téléphone. Position exacte gardée
   localement ; à l'export, zone approximative (1, 5 ou 10 km, 5 km par défaut).
 - **Export** CSV (colonnes Darwin Core, le standard de la biodiversité) ou
@@ -43,7 +46,8 @@ première ouverture pour marcher hors réseau). **À valider par un spécialiste
 Si l'espèce n'est pas dans la liste, l'utilisateur peut écrire son nom : il est
 exporté dans la colonne `autre_espece_a_verifier`. La colonne
 `photo_jointe` dit si la fiche a une photo prise par l'utilisateur (ce n'est pas
-un jugement de qualité), et `type_longueur` dit ce qui a été mesuré
+un jugement de qualité), `photo_date_prise_de_vue` et `photo_prise_sur_place`
+(oui / non / inconnu) disent si cette photo date bien de la sortie, et `type_longueur` dit ce qui a été mesuré
 (longueur totale, largeur de carapace, longueur du manteau…).
 Détails et limites : [docs/SOURCES.md](docs/SOURCES.md).
 

@@ -52,6 +52,8 @@ const Exporter = (() => {
     ["methode_identification", (o) => o.idMethod || ""],
     ["autre_espece_a_verifier", (o) => (o.speciesId ? "" : o.autreEspece || "")],
     ["photo_jointe", (o) => (o.hasPhoto ? "oui" : "non")],
+    ["photo_date_prise_de_vue", (o) => (o.hasPhoto && o.photoDate ? o.photoDate : "")],
+    ["photo_prise_sur_place", (o) => (!o.hasPhoto ? "" : !o.photoDate ? "inconnu" : o.photoRecente ? "oui" : "non")],
     ["type_sortie", (o) => MODE_LABEL[o.mode] || ""],
     ["temperature_eau_c", (o) => val(o.temperatureEau)],
     ["type_fond", (o) => o.typeFond || ""],
