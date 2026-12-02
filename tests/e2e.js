@@ -180,6 +180,33 @@ function auditInPage() {
     await ctx.close();
   }
 
+  // Réglage « réduire les animations » : aucune animation décorative ne doit tourner.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", reducedMotion: "reduce" });
+    const page = await ctx.newPage();
+    await page.route(/wikimedia/, (r) => r.abort());
+    await page.goto(base);
+    await page.evaluate(() => DB.setSetting("privacySeen", true));
+    await page.reload();
+    await page.waitForTimeout(400);
+    await page.click('#tabbar [data-go="carnet"]');
+    await page.waitForTimeout(300);
+    const moving = await page.evaluate(() => {
+      ObsMarines.stampSaved("Noté");
+      const sp = SPECIES[0];
+      ObsMarines.celebrate(sp, 3);
+      const out = [];
+      document.querySelectorAll("*").forEach((e) => {
+        const st = getComputedStyle(e);
+        // « -still » : simple fondu d'opacité, sans mouvement (autorisé).
+        if (st.animationName && st.animationName !== "none" && !/-still$/.test(st.animationName) && parseFloat(st.animationDuration) > 0.01) out.push(`${e.tagName.toLowerCase()}.${e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className} (${st.animationName})`);
+      });
+      return out;
+    });
+    check("réduire les animations : rien ne bouge", moving.length === 0, moving.slice(0, 4).join(" ; "));
+    await ctx.close();
+  }
+
   // Hors réseau : service worker actif, deux ouvertures, puis plus de réseau.
   {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });

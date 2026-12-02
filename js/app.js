@@ -347,6 +347,7 @@
 
   // ---------- Navigation ----------
   function show(view) {
+    $("#toast").hidden = true; // un message ne suit pas d'un écran à l'autre
     $$(".view").forEach((v) => (v.hidden = v.id !== `view-${view}`));
     $("#view-title").textContent = view === "form" && state.editing ? "Modifier la fiche" : TITLES[view];
     $("#tabbar").hidden = view === "onboarding";
@@ -1132,10 +1133,13 @@
       const gained = after.total - before.total;
       const isNew = sp && !before.perSpecies[obs.speciesId];
       if (gained > 0) msg = `Fiche enregistrée · <strong>+${gained} pts</strong>`;
-      else if (b.unconfirmed) msg = "Fiche enregistrée. Sans photo prise sur place, pas de points, mais elle reste utile aux chercheurs.";
+      else if (b.unconfirmed)
+        msg = isNew
+          ? `${esc(sp.fr)} : à confirmer avec une photo prise sur place. Pas de points, mais ta fiche compte pour les chercheurs.`
+          : "Noté, sans points : il manque une photo prise sur place. Ta fiche compte quand même pour les chercheurs.";
       else if (gained < 0) msg = `Fiche enregistrée · ${gained} pts (fiche moins complète qu'avant)`;
-      else msg = "Fiche enregistrée. Ton carnet a déjà une fiche aussi complète pour cette espèce : merci, chaque fiche compte pour les chercheurs.";
-      if (isNew) msg += `<br>${b.unconfirmed ? "À confirmer avec une photo prise sur place" : "Nouvelle espèce dans ton carnet"} : ${esc(sp.fr)}.`;
+      else msg = "Fiche enregistrée. Ton carnet en a déjà une aussi complète : merci, chaque fiche compte pour les chercheurs.";
+      if (isNew && !b.unconfirmed) msg += `<br>Nouvelle espèce dans ton carnet : ${esc(sp.fr)}.`;
     }
     // Nouvelle fiche : on reste sur la saisie, prête pour la suivante.
     if (wasEditing) show("list");

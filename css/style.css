@@ -822,3 +822,9 @@ body.no-scroll { overflow: hidden; }
 .plate-close { width: 100%; }
 .carnet-card[data-plate], .todo-row[data-plate] { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .plate { animation: none; } }
+
+/* ---------- Tour 4 : finitions petit écran ---------- */
+@media (max-width: 359px) {
+  .say-hand { font-size: 1.15rem; }
+  .say-hand strong { font-size: 1.3rem; }
+}
