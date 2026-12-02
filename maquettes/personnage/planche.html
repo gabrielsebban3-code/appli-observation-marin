@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personnage : trois propositions</title>
+<link rel="stylesheet" href="../../css/style.css">
+<style>
+  body { padding: 24px; background: #f6efe2; }
+  .prop { border-top: 1px solid #ddd1bb; padding: 18px 0 10px; }
+  .prop h2 { margin: 0 0 2px; font-size: 1.5rem; }
+  .prop p { margin: 0 0 10px; color: #4b5054; }
+  .exprs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .exprs figure { margin: 0; text-align: center; }
+  .exprs svg { width: 100%; height: auto; display: block; }
+  .exprs figcaption { font-family: var(--serif); font-style: italic; color: #4b5054; font-size: .95rem; }
+</style>
+</head>
+<body>
+<h1 style="margin:0 0 8px">Trois propositions de personnage</h1>
+<div id="rows"></div>
+<script src="mascot.js"></script>
+<script>
+  const D = {
+    A: ["A · Le moussaillon", "Rond et jeune, marinière et salopette de pêcheur, bonnet bleu-vert, loupe à la main, calepin dans la poche."],
+    B: ["B · Le chercheur en ciré", "Élancé, lunettes rondes et barbe courte, ciré vert, carnet et crayon."],
+    C: ["C · Le petit loup de mer", "Trapu, grosse moustache, bonnet vert roulé, sacoche de terrain, loupe."],
+  };
+  document.getElementById("rows").innerHTML = Object.keys(D).map((v) => `
+    <section class="prop"><h2>${D[v][0]}</h2><p>${D[v][1]}</p>
+    <div class="exprs">${Mascot.EXPRESSIONS.map((e) => `<figure>${Mascot.svg(v, e)}<figcaption>${Mascot.LABELS[e]}</figcaption></figure>`).join("")}</div></section>`).join("");
+</script>
+</body>
+</html>
