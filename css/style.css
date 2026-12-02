@@ -687,3 +687,66 @@ h2.filet { display: inline-block; padding: 0 2px 4px; border-bottom: 3px double 
 @media (prefers-reduced-motion: reduce) {
   .mascot.blink .m-eyes, .stamp { animation: none; }
 }
+
+/* ---------- Tour 1 : célébration et saisie ---------- */
+/* Tampon posé à l'enregistrement : au-dessus de tout, ne capte aucun toucher */
+.save-stamp {
+  position: fixed; z-index: 60; left: 50%; top: 34%; pointer-events: none;
+  padding: 8px 16px 6px; border: 3px double var(--save); border-radius: 3px;
+  font-family: var(--serif); font-size: 1.7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--save); background: rgba(253, 246, 234, .92);
+  transform: translateX(-50%) rotate(-8deg);
+  animation: save-stamp 1300ms ease-out forwards;
+}
+@keyframes save-stamp {
+  0% { opacity: 0; transform: translateX(-50%) rotate(-20deg) scale(1.6); }
+  22% { opacity: 1; transform: translateX(-50%) rotate(-8deg) scale(1); }
+  75% { opacity: 1; transform: translateX(-50%) rotate(-8deg) scale(1); }
+  100% { opacity: 0; transform: translateX(-50%) rotate(-8deg) scale(1); }
+}
+
+/* Nouvelle espèce : une planche du carnet */
+.celebrate { background: rgba(23, 38, 46, .55); }
+.celebrate .reveal {
+  position: relative; width: min(88vw, 340px); padding: 18px 16px 14px; text-align: center;
+  background: var(--sheet); border: 1px solid var(--navy); border-radius: 2px;
+  box-shadow: inset 0 0 0 3px var(--sheet), inset 0 0 0 4px rgba(15, 76, 92, .55), 0 10px 30px rgba(0, 0, 0, .25);
+}
+.reveal-kicker { margin: 0 0 4px; font-size: 1.45rem; color: var(--navy); }
+.reveal-art { display: grid; grid-template-columns: 1fr 86px; align-items: end; gap: 4px; }
+.celebrate .reveal .art { margin: 0; color: var(--navy); }
+.celebrate .reveal .art .drawing { width: 100%; height: 86px; }
+.reveal-art .mascot { width: 86px; }
+.reveal-label { display: inline-flex; flex-direction: column; align-items: flex-start; margin: 10px auto 0; padding: 5px 10px 5px 18px; transform: rotate(-1.5deg); }
+.reveal-label::before { left: 6px; }
+.reveal-label .sp-fr { font-family: var(--serif); font-size: 1.3rem; font-weight: 650; color: var(--navy); line-height: 1.15; }
+.reveal-label .latin { font-size: .95rem; color: var(--ink); }
+.reveal-tags { margin-top: 8px; min-height: 0; }
+.stamp-pts { position: absolute; right: 10px; top: 54px; width: 64px; height: 64px; background: rgba(255, 250, 241, .85); }
+.stamp-pts b { font-size: 1.3rem; }
+.reveal-close { margin: 10px 0 0; }
+/* Le dessin se colore à la découverte, Gabriel sautille une fois */
+.drawing.colorin .b { animation: colorin 420ms 250ms both; }
+@keyframes colorin { from { fill: transparent; } to { fill: var(--sea-soft); } }
+.drawing.colorin { animation: drawin 420ms both; }
+@keyframes drawin { from { opacity: .3; } to { opacity: 1; } }
+.mascot.pop { animation: pop 380ms 150ms cubic-bezier(.3, 1.6, .5, 1) both; transform-origin: 50% 100%; }
+@keyframes pop { from { transform: translateY(10px) scale(.92); } to { transform: none; } }
+
+/* Saisie : titres au double filet, champs laissés unis */
+.sec-title { display: inline-block; background: none; padding: 0 2px 4px; border-bottom: 3px double var(--navy); }
+
+@media (prefers-reduced-motion: reduce) {
+  .save-stamp { animation: save-stamp-still 1300ms linear forwards; }
+  @keyframes save-stamp-still { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+  .drawing.colorin, .drawing.colorin .b, .mascot.pop { animation: none; }
+  .drawing.colorin .b { fill: var(--sea-soft); }
+}
+.stamp-pts { top: auto; bottom: 54px; right: 12px; }
+/* En-tête plus compact : les titres longs tiennent sur une ligne, la saisie remonte */
+.topbar h1 { font-size: 1.32rem; }
+.topbar-art-btn { width: 92px; }
+.topbar-row { padding-right: 92px; }
+@media (max-width: 360px) { .topbar h1 { font-size: 1.18rem; } }
+.toast { font-size: .95rem; line-height: 1.35; cursor: pointer; }
+.toast .mascot { width: 38px; }

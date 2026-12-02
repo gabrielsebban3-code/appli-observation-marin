@@ -138,6 +138,8 @@ const Mascot = (() => {
       content: { l: [38, 124], r: [84, 124], lb: -6, rb: 6, rItem: "loupe" },
       felicite: { l: [22, 62], r: [98, 62], lb: -10, rb: 10, lThumb: true, rThumb: true },
       avertit: { l: [36, 126], r: [96, 70], lb: -6, rb: 10, rFinger: true, lItem: "loupe" },
+      // Découverte d'une espèce : il lève sa loupe bien haut
+      decouvre: { l: [34, 120], r: [100, 60], lb: -6, rb: 12, rItem: "loupeHaut", lThumb: true },
     }[expr];
     let s = `<ellipse cx="60" cy="146" rx="30" ry="4" fill="${C.ink}" opacity=".12"/>`;
     // jambes / bottes
@@ -163,24 +165,26 @@ const Mascot = (() => {
     s += `<path d="${[34, 40, 46, 52, 58, 64, 70, 76, 82, 88].map((x) => `M${x} 40.5 L${x} 46.5`).join(" ")}" stroke="${C.ink}" stroke-width="1" opacity=".45"/>`;
     s += `<path d="M44 20 Q52 15 60 16" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".5"/>`;
     // visage
-    s += face(expr, 60, 60, 10.5, 1.05);
+    s += face(expr === "decouvre" ? "felicite" : expr, 60, 60, 10.5, 1.05);
     // nez
     s += `<path d="M58.5 66 Q60 68.5 62 66" stroke="${C.skinShade}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
     // mains + objets
     if (P.lItem === "loupe") s += loupe(P.l[0], P.l[1], -20);
     if (P.rItem === "loupe") s += loupe(P.r[0], P.r[1], 25);
+    if (P.rItem === "loupeHaut") s += loupe(P.r[0], P.r[1], 12, 12);
     s += P.lThumb ? thumb(P.l[0], P.l[1]) : hand(P.l[0], P.l[1]);
     s += P.rThumb ? thumb(P.r[0], P.r[1]) : hand(P.r[0], P.r[1], P.rFinger);
     if (P.rWave) s += `<path d="M106 54 q3 4 0 8 M110 51 q4 6 0 12" stroke="${C.teal}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
     if (expr === "felicite") s += stars([[12, 44, 0.9], [106, 40, 1.1], [100, 22, 0.7]]);
+    if (expr === "decouvre") s += stars([[14, 50, 0.8], [116, 22, 1], [84, 14, 0.7]]);
     if (expr === "reflechit") s += `<circle cx="96" cy="36" r="2" fill="${C.teal}"/><circle cx="102" cy="27" r="3" fill="${C.teal}"/><circle cx="110" cy="16" r="4.2" fill="${C.teal}"/>`;
     if (expr === "avertit") s += `<path d="M14 40 L14 52 M14 57 L14 58" stroke="${C.teal}" stroke-width="3.4" stroke-linecap="round"/>`;
     return s;
   }
 
   const VARIANTS = { A };
-  const EXPRESSIONS = ["accueil", "reflechit", "content", "felicite", "avertit"];
-  const LABELS = { accueil: "Accueil", reflechit: "Réfléchit", content: "Content", felicite: "Félicite", avertit: "Avertit" };
+  const EXPRESSIONS = ["accueil", "reflechit", "content", "felicite", "avertit", "decouvre"];
+  const LABELS = { accueil: "Accueil", reflechit: "Réfléchit", content: "Content", felicite: "Félicite", avertit: "Avertit", decouvre: "Découvre" };
 
   // Ids uniques : le même dessin peut apparaître deux fois dans la page.
   let n = 0;

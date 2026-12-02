@@ -64,6 +64,8 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => (t.hidden = true), ms);
   }
+  // Un toucher sur le message le ferme : il ne doit jamais gêner la saisie.
+  $("#toast").addEventListener("click", () => ($("#toast").hidden = true));
 
   function groupOf(id) {
     return GROUPS.find((g) => g.id === id);
@@ -84,26 +86,48 @@
     $("#level-bar").style.width = `${Math.round(L.progress * 100)}%`;
   }
 
+  // Nouvelle espèce : planche du carnet, le dessin se colore, Gabriel lève sa loupe.
   function celebrate(sp, points) {
     const box = $("#celebrate");
-    const g = groupOf(sp.group);
     box.style.cssText = gc(sp.group);
     box.innerHTML = `
-      <div class="reveal">
-        ${Mascot.svg("felicite")}
-        <div class="kicker">Nouvelle espèce dans ton carnet !</div>
-        <div class="art">${Drawings.forSpecies(sp)}</div>
-        <div class="sp-fr">${esc(sp.fr)}</div>
-        <div class="latin muted">${esc(sp.sci)}</div>
-        <div style="margin-top:6px"><span class="aphia">WoRMS ${sp.aphia}</span> ${speciesBadges(sp)}</div>
-        <div class="pts">+${points} pts</div>
-        <div class="muted tiny" style="margin-top:8px">Touche pour continuer</div>
+      <div class="reveal" role="dialog" aria-label="Nouvelle espèce dans ton carnet">
+        <p class="hand reveal-kicker">Nouvelle espèce dans ton carnet !</p>
+        <div class="reveal-art">
+          <div class="art">${Drawings.forSpecies(sp, "colorin")}</div>
+          ${Mascot.svg("decouvre", "pop")}
+        </div>
+        <div class="label reveal-label"><span class="sp-fr">${esc(sp.fr)}</span><span class="latin">${esc(sp.sci)}</span></div>
+        <div class="reveal-tags">${speciesBadges(sp)}</div>
+        <span class="stamp stamp-pts"><b>+${points}</b><small>points</small></span>
+        <p class="muted small reveal-close">Touche pour continuer</p>
       </div>`;
     box.hidden = false;
+    vibrate(30);
     const close = () => { box.hidden = true; box.innerHTML = ""; box.removeEventListener("click", close); };
     box.addEventListener("click", close);
     setTimeout(close, 6000);
   }
+
+  // Petit retour au toucher (Android ; iPhone l'ignore). Jamais de son.
+  function vibrate(ms) {
+    try {
+      if (navigator.vibrate) navigator.vibrate(ms);
+    } catch (e) {
+      /* rien */
+    }
+  }
+
+  // Tampon posé à l'enregistrement : décoratif, ne bloque rien, disparaît seul.
+  function stampSaved(text) {
+    const el = document.createElement("div");
+    el.className = "save-stamp";
+    el.setAttribute("aria-hidden", "true");
+    el.textContent = text;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1300);
+  }
+
 
   // Photo de référence (Wikimedia Commons) ; à défaut, le dessin de la forme.
   function refPhoto(sp, cls = "") {
@@ -474,7 +498,8 @@
       renderHome();
     };
   }
-  window.ObsMarines = Object.assign(window.ObsMarines || {}, { showSendReminder });
+  // Exposé pour les tests et les captures (aucune donnée modifiée).
+  window.ObsMarines = Object.assign(window.ObsMarines || {}, { showSendReminder, celebrate: (sp, pts) => celebrate(sp, pts), stampSaved: (t) => stampSaved(t) });
 
   // ---------- Liste ----------
   async function renderList() {
@@ -1104,10 +1129,10 @@
       const gained = after.total - before.total;
       const isNew = sp && !before.perSpecies[obs.speciesId];
       if (gained > 0) msg = `Fiche enregistrée · <strong>+${gained} pts</strong>`;
-      else if (b.unconfirmed) msg = "Fiche enregistrée. Sans photo prise sur place, elle ne rapporte pas de points, mais elle reste utile aux chercheurs.";
+      else if (b.unconfirmed) msg = "Fiche enregistrée. Sans photo prise sur place, pas de points, mais elle reste utile aux chercheurs.";
       else if (gained < 0) msg = `Fiche enregistrée · ${gained} pts (fiche moins complète qu'avant)`;
       else msg = "Fiche enregistrée. Ton carnet a déjà une fiche aussi complète pour cette espèce : merci, chaque fiche compte pour les chercheurs.";
-      if (isNew) msg += `<br>${b.unconfirmed ? "Ajoutée à ton carnet, à confirmer avec une photo prise sur place" : "Nouvelle espèce dans ton carnet"} : ${esc(sp.fr)}.`;
+      if (isNew) msg += `<br>${b.unconfirmed ? "À confirmer avec une photo prise sur place" : "Nouvelle espèce dans ton carnet"} : ${esc(sp.fr)}.`;
     }
     // Nouvelle fiche : on reste sur la saisie, prête pour la suivante.
     if (wasEditing) show("list");
@@ -1116,7 +1141,11 @@
     const wasVerified = sp && before.perSpecies[obs.speciesId] && before.perSpecies[obs.speciesId].photo;
     const isNewSp = sp && !b.protected && !b.unconfirmed && !wasVerified;
     if (isNewSp && !wasEditing && after.total > before.total) celebrate(sp, after.total - before.total);
-    else toast(msg, 5000, b.unconfirmed ? "avertit" : Scoring.isComplete(obs) ? "felicite" : "content");
+    else {
+      stampSaved(!b.protected && !b.unconfirmed && Scoring.isComplete(obs) ? "Fiche complète" : "Noté");
+      vibrate(20);
+    }
+    if (!(isNewSp && !wasEditing && after.total > before.total)) toast(msg, 5000, b.unconfirmed ? "avertit" : Scoring.isComplete(obs) ? "felicite" : "content");
   }
 
   $("#btn-delete").addEventListener("click", async () => {
