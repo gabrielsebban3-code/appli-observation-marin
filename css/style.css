@@ -20,12 +20,15 @@
   --navy: #0f4c5c;         /* titres, sélection : 8,3:1 */
   --navy-soft: #e2ece9;
   --track: #efe6d6;        /* fond des choix */
-  --save: #9c3a1f;         /* terre cuite, bouton Enregistrer seulement : environ 6,5:1 avec --save-ink */
-  --save-dark: #742a16;
+  --save: #a33c1d;         /* terre cuite, seul aplat chaud (gros bouton, Enregistrer) : 6,1:1 avec --save-ink */
+  --save-dark: #6f2711;
+  --sea: #1d6766;          /* bleu-vert : 5,8:1 sur --paper */
+  --sea-soft: #dbeceb;
+  --kelp: #2d6a4f;         /* vert algue : 5,6:1 sur --paper */
   --save-ink: #fdf6ea;
   --protected: #1e6b3a;
-  --radius: 6px;          /* coins nets, comme un guide de terrain (revue DA 2026-12-02) */
-  --radius-lg: 10px;
+  --radius: 3px;          /* angles presque droits (DA du personnage, 2026-12-02) */
+  --radius-lg: 4px;
   --serif: "Fraunces", "Iowan Old Style", Georgia, serif;
   --sans: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --tabbar-h: 56px;
@@ -134,7 +137,7 @@ textarea { resize: vertical; min-height: 96px; }
 .btn-link.danger { color: var(--ink); }
 
 /* Choix exclusifs : une piste crème, le choix actif posé dessus */
-.seg { display: grid; gap: 4px; padding: 4px; background: var(--track); border-radius: calc(var(--radius) + 4px); }
+.seg { display: grid; gap: 4px; padding: 4px; background: var(--track); border-radius: var(--radius-lg); }
 .seg-2 { grid-template-columns: repeat(2, 1fr); }
 .seg-3 { grid-template-columns: repeat(3, 1fr); }
 .seg-4 { grid-template-columns: repeat(4, 1fr); }
@@ -199,7 +202,7 @@ textarea { resize: vertical; min-height: 96px; }
 .other-add { display: block; margin: 0 12px 12px; text-align: left; }
 .note { margin: 8px 0 0; font-size: .9rem; }
 
-.tag { display: inline-block; font-size: .8rem; font-weight: 700; padding: 1px 7px; border-radius: 6px; vertical-align: middle; text-transform: uppercase; letter-spacing: .04em; border: 1px solid currentColor; }
+.tag { display: inline-block; font-size: .8rem; font-weight: 700; padding: 1px 7px; border-radius: 2px; vertical-align: middle; text-transform: uppercase; letter-spacing: .04em; border: 1px solid currentColor; }
 .tag-protected { color: var(--protected); }
 .tag-alien { color: var(--navy); }
 
@@ -247,7 +250,7 @@ details.more[open] summary::before { content: "–"; }
 .btn-save {
   display: block; width: 100%; max-width: 608px; margin: 0 auto; min-height: 50px;
   font-family: var(--serif); font-size: 1.2rem; font-weight: 600; letter-spacing: .005em; font-variation-settings: "SOFT" 100;
-  border: 0; border-bottom: 3px solid var(--save-dark); border-radius: 8px;
+  border: 0; border-bottom: 3px solid var(--save-dark); border-radius: var(--radius);
   background: var(--save); color: var(--save-ink); cursor: pointer;
 }
 .btn-save:disabled { opacity: .7; }
@@ -268,7 +271,7 @@ details.more[open] summary::before { content: "–"; }
 .tabbar button { border-top: 0; }
 .tabbar button.active { color: var(--navy); }
 .tabbar svg { width: 22px; height: 22px; }
-.tabbar button.active svg { background: var(--navy-soft); border-radius: 12px; padding: 2px 14px; box-sizing: content-box; }
+.tabbar button.active svg { background: var(--navy-soft); border-radius: var(--radius); padding: 2px 14px; box-sizing: content-box; }
 
 /* ---------- Écrans encore à refaire (fiches, réglages) : style de base ---------- */
 .card {
@@ -399,8 +402,8 @@ input[type=number], input[type=datetime-local], .medal-legend, .hint {
 .ref-photo { display: grid; place-items: center; overflow: hidden; background: var(--track); color: var(--navy); flex: none; --fill: transparent; }
 .ref-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ref-photo.is-drawing .drawing { width: 80%; height: auto; }
-.ref-photo.row { width: 72px; height: 50px; border-radius: 8px; }
-.ref-photo.sel { width: 84px; height: 60px; border-radius: 8px; }
+.ref-photo.row { width: 72px; height: 50px; border-radius: var(--radius); }
+.ref-photo.sel { width: 84px; height: 60px; border-radius: var(--radius); }
 .ref-photo.card { width: 100%; aspect-ratio: 3 / 2; border-radius: var(--radius); margin-bottom: 8px; }
 .ref-photo.card.is-drawing .drawing { width: 50%; }
 .sp-row { display: flex; align-items: center; gap: 12px; min-height: 64px; }
@@ -522,3 +525,67 @@ button:active, .photo-zone:active { transform: scale(.97); }
 .photo-date-hint { margin: 8px 0 0; color: var(--ink); }
 .photo-date-hint.warn { color: #7a2b1a; font-weight: 700; }
 .m-aconfirmer { fill: none; stroke: #8b8f8c; stroke-dasharray: 3 2.2; }
+
+/* ---------- Accueil et personnage (2026-12-02) ---------- */
+.tabbar button { font-size: .8rem; }
+.mascot { display: block; height: auto; }
+.greet { display: grid; grid-template-columns: 100px 1fr; align-items: end; gap: 6px; padding: 2px 0 0; }
+.greet .mascot { width: 100px; }
+.say {
+  position: relative; align-self: center; margin: 0;
+  background: var(--sheet); border: 2px solid var(--navy); border-radius: var(--radius);
+  padding: 10px 12px; font-size: 1.05rem; line-height: 1.35; color: var(--ink);
+}
+.say::before, .say::after { content: ""; position: absolute; top: 50%; border: solid transparent; }
+.say::before { left: -14px; margin-top: -9px; border-width: 9px 14px 9px 0; border-right-color: var(--navy); }
+.say::after { left: -10px; margin-top: -7px; border-width: 7px 11px 7px 0; border-right-color: var(--sheet); }
+.say strong { font-family: var(--serif); font-weight: 650; color: var(--navy); font-size: 1.12rem; display: block; margin-bottom: 2px; font-variation-settings: "SOFT" 100; }
+
+/* Le gros bouton : la première chose qu'on voit et qu'on touche */
+.btn-new {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 92px; margin: 14px 0 6px; padding: 14px 18px;
+  background: var(--save); color: var(--save-ink); border: 0; border-bottom: 4px solid var(--save-dark); border-radius: var(--radius);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.btn-new:active { transform: translateY(2px); border-bottom-width: 2px; }
+.btn-new:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+.btn-new .plus { flex: none; width: 52px; height: 52px; border: 2px solid var(--save-ink); border-radius: var(--radius); display: grid; place-items: center; }
+.btn-new .plus svg { width: 28px; height: 28px; fill: none; stroke: var(--save-ink); stroke-width: 3; stroke-linecap: round; }
+.btn-new .t1 { display: block; font-family: var(--serif); font-size: 1.55rem; font-weight: 640; line-height: 1.1; font-variation-settings: "SOFT" 100; }
+.btn-new .t2 { display: block; font-size: .95rem; margin-top: 3px; }
+
+.pending { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; font-size: .95rem; color: var(--muted); }
+.pending .dot { display: inline-block; width: 9px; height: 9px; background: var(--sea); margin-right: 8px; vertical-align: middle; }
+.pending .btn-link { font-size: .95rem; }
+
+/* Rubriques de l'accueil : séparées par un trait, pas de cartes empilées */
+.rub { border-top: 2px solid var(--navy); padding: 12px 0 14px; margin-top: 8px; }
+.rub + .rub { border-top-width: 1px; border-top-color: var(--rule); }
+.rub-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; }
+.rub-head h2 { margin: 0; font-size: 1.2rem; }
+.rub-head .btn-link { padding: 0 0 0 12px; }
+.kicker { font-family: var(--serif); font-style: italic; color: var(--sea); font-size: .95rem; font-variation-settings: "SOFT" 100; }
+.tip { font-size: 1.08rem; margin: 0; line-height: 1.45; }
+.tip-src { font-size: .85rem; color: var(--muted); margin: 6px 0 0; }
+.tip-src a { color: var(--sea); }
+.carnet-sum { font-size: 1rem; margin: 0 0 10px; }
+.carnet-sum b { font-family: var(--serif); font-size: 1.35rem; color: var(--navy); }
+.carnet-row { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--rule); border-radius: var(--radius); background: var(--sheet); }
+.carnet-row figure { margin: 0; padding: 8px 4px 6px; text-align: center; border-left: 1px solid var(--rule-soft); }
+.carnet-row figure:first-child { border-left: 0; }
+.carnet-row svg.drawing { width: 100%; max-width: 76px; height: 40px; display: block; margin: 0 auto; color: var(--navy); --fill: var(--sea-soft); }
+.carnet-row figcaption { font-size: .8rem; line-height: 1.2; margin-top: 4px; }
+
+/* Rappel d'envoi : dans la page, jamais par-dessus la saisie */
+.remind { border: 2px solid var(--sea); border-radius: var(--radius); background: var(--sheet); padding: 12px 12px 6px; margin: 10px 0 4px; }
+.remind-in { display: grid; grid-template-columns: 76px 1fr; gap: 10px; align-items: start; }
+.remind .mascot { width: 76px; }
+.remind p { margin: 2px 0 10px; font-size: 1.02rem; }
+.remind .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.remind .btn.fill { background: var(--navy); color: #fff; }
+.remind .who { font-size: .85rem; color: var(--muted); margin: 4px 0 6px; }
+
+/* Le personnage dans les messages (fiche enregistrée) et la célébration */
+.toast.with-mascot { display: flex; align-items: center; gap: 10px; padding-left: 8px; }
+.toast .mascot { width: 44px; flex: none; background: var(--sheet); border-radius: var(--radius); padding: 2px; }
+.celebrate .reveal .mascot { width: 92px; margin: 0 auto 4px; }

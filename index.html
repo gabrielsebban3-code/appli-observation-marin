@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://upload.wikimedia.org; connect-src 'self' https://upload.wikimedia.org; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Observations marines</title>
-  <meta name="description" content="Notez en 30 secondes ce que vous avez vu ou pêché en Méditerranée, pour les chercheurs.">
+  <meta name="description" content="Note en 30 secondes ce que tu as vu ou pêché, pour les chercheurs.">
   <meta name="theme-color" content="#0f4c5c">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -40,29 +40,56 @@
   </header>
 
   <main id="app">
+    <!-- Accueil : le personnage, le gros bouton, un conseil, l'aperçu du carnet. Rien d'autre. -->
+    <section id="view-home" class="view" hidden>
+      <div class="greet">
+        <div id="home-mascot"></div>
+        <p class="say" id="home-say" aria-live="polite"></p>
+      </div>
+      <button type="button" class="btn-new" data-go="form">
+        <span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></span>
+        <span><span class="t1">Nouvelle observation</span><span class="t2">30 secondes, même sans réseau</span></span>
+      </button>
+      <!-- Emplacement du rappel d'envoi (apparence seulement : l'envoi automatique est fait ailleurs) -->
+      <div id="home-remind" class="remind" hidden></div>
+      <div id="home-pending" class="pending" hidden>
+        <span><span class="dot" aria-hidden="true"></span><span id="home-pending-txt"></span></span>
+        <button type="button" class="btn-link" data-go="settings">Exporter</button>
+      </div>
+      <section class="rub">
+        <div class="rub-head"><h2>Conseil du jour</h2><span class="kicker" id="tip-kind"></span></div>
+        <p class="tip" id="tip"></p>
+        <p class="tip-src" id="tip-src"></p>
+      </section>
+      <section class="rub">
+        <div class="rub-head"><h2>Mon carnet</h2><button type="button" class="btn-link" data-go="carnet">Ouvrir</button></div>
+        <p class="carnet-sum" id="home-carnet-sum"></p>
+        <div class="carnet-row" id="home-carnet-row" hidden></div>
+      </section>
+    </section>
     <!-- Premier lancement -->
     <section id="view-onboarding" class="view" hidden>
       <div class="card hero">
         <h2>Bienvenue à bord</h2>
-        <p>Après chaque sortie, notez en 30 secondes ce que vous avez vu ou pêché. Vos fiches, mises bout à bout avec celles des autres, aident les chercheurs à repérer les espèces qui arrivent, celles qui disparaissent et les zones qui souffrent.</p>
+        <p>Après chaque sortie, note en 30 secondes ce que tu as vu ou pêché. Tes fiches, mises bout à bout avec celles des autres, aident les chercheurs à repérer les espèces qui arrivent, celles qui disparaissent et les zones qui souffrent.</p>
       </div>
       <div class="card">
-        <h3>Où vont vos données ?</h3>
+        <h3>Où vont tes données ?</h3>
         <ul class="plain">
-          <li>Vos fiches restent <strong>sur ce téléphone</strong>. Rien n'est envoyé automatiquement.</li>
-          <li>C'est <strong>vous</strong> qui décidez d'exporter un fichier et à qui l'envoyer (laboratoire, association de suivi marin).</li>
-          <li>Dans le fichier exporté, votre position est remplacée par une <strong>zone approximative</strong> (réglable). La position exacte reste sur votre téléphone.</li>
+          <li>Tes fiches restent <strong>sur ce téléphone</strong>. Rien n'est envoyé automatiquement.</li>
+          <li>C'est <strong>toi</strong> qui décides d'exporter un fichier et à qui l'envoyer (laboratoire, association de suivi marin).</li>
+          <li>Dans le fichier exporté, ta position est remplacée par une <strong>zone approximative</strong> (réglable). La position exacte reste sur ton téléphone.</li>
           <li>Pas de compte, pas de nom, pas de classement public.</li>
         </ul>
       </div>
       <div class="card">
-        <h3>Vous êtes plutôt…</h3>
+        <h3>Tu es plutôt…</h3>
         <div class="choice-grid" id="role-choices">
           <button class="choice" data-role="plongee"><span class="big">🤿</span>Plongeur</button>
           <button class="choice" data-role="peche"><span class="big">🎣</span>Pêcheur</button>
           <button class="choice" data-role="both"><span class="big">🌊</span>Les deux</button>
         </div>
-        <p class="muted small">Vous pourrez changer plus tard dans les réglages.</p>
+        <p class="muted small">Tu pourras changer plus tard dans les réglages.</p>
       </div>
     </section>
 
@@ -93,19 +120,19 @@
     <!-- Fiche d'observation -->
     <section id="view-form" class="view" hidden>
       <div id="privacy-note" class="notice" hidden>
-        <p>Vos observations restent sur ce téléphone. Rien n'est envoyé sans votre accord, et la position exportée est approximative.</p>
+        <p>Tes observations restent sur ce téléphone. Rien n'est envoyé sans ton accord, et la position exportée est approximative.</p>
         <button type="button" class="btn-link" id="btn-privacy-ok">Compris</button>
       </div>
       <div id="install-note" class="notice install-note" hidden>
         <div class="install-txt">
-          <p><strong>Installez l'appli sur votre écran d'accueil</strong> : elle s'ouvrira d'un toucher, marchera en mer sans réseau, et vos fiches seront mieux protégées.</p>
-          <p class="small" id="install-ios" hidden>Dans Safari, touchez <strong>Partager</strong> (le carré avec une flèche vers le haut), puis <strong>Sur l'écran d'accueil</strong>, puis <strong>Ajouter</strong>.</p>
+          <p><strong>Installe l'appli sur ton écran d'accueil</strong> : elle s'ouvrira d'un toucher, marchera sans réseau, et tes fiches seront mieux protégées.</p>
+          <p class="small" id="install-ios" hidden>Dans Safari, touche <strong>Partager</strong> (le carré avec une flèche vers le haut), puis <strong>Sur l'écran d'accueil</strong>, puis <strong>Ajouter</strong>.</p>
           <p id="install-android" hidden><button type="button" class="btn" id="btn-install">Installer l'appli</button></p>
         </div>
         <button type="button" class="btn-link" id="btn-install-close">Fermer</button>
       </div>
       <div id="storage-note" class="notice" role="status" hidden>
-        <p>Le téléphone manque de place pour l'appli. Exportez vos fiches (Réglages) et libérez de la place, sinon les prochaines fiches risquent de ne pas s'enregistrer.</p>
+        <p>Le téléphone manque de place pour l'appli. Exporte tes fiches (Réglages) et libère de la place, sinon les prochaines fiches risquent de ne pas s'enregistrer.</p>
       </div>
       <form id="obs-form" novalidate>
         <section class="sec">
@@ -193,7 +220,7 @@
               <button type="button" data-v="relâché">Relâché</button>
               <button type="button" data-v="gardé">Gardé</button>
             </div>
-            <p class="hint">Cette appli ne remplace pas la déclaration officielle de vos prises (RecFishing, ou Catchmachine dans les parcs marins).</p>
+            <p class="hint">Cette appli ne remplace pas la déclaration officielle de tes prises (RecFishing, ou Catchmachine dans les parcs marins).</p>
           </div>
 
           <details class="more">
@@ -258,7 +285,7 @@
       <div class="stats-plain carnet-head">
         <div>
           <div class="stat" id="carnet-count">0 / 0</div>
-          <div class="muted small">espèces dans votre carnet</div>
+          <div class="muted small">espèces dans ton carnet</div>
         </div>
         <div>
           <div class="stat sun" id="carnet-points">0</div>
@@ -300,12 +327,12 @@
           <button class="btn primary" id="btn-export-csv">Exporter en CSV</button>
           <button class="btn" id="btn-export-zip">Exporter CSV + photos (.zip)</button>
         </div>
-        <p class="sec-txt">Le fichier CSV s'ouvre dans Excel ou LibreOffice. Ses colonnes suivent le standard Darwin Core utilisé par les bases de données de biodiversité. Envoyez-le vous-même au laboratoire ou à l'association de votre choix.</p>
-        <p class="sec-txt"><strong>Pensez à exporter régulièrement.</strong> Les fiches ne sont gardées que sur ce téléphone. Sur iPhone, Safari peut effacer les données d'un site non ouvert pendant 7 jours : ajoutez l'appli à l'écran d'accueil pour l'éviter, et faites une sauvegarde de votre carnet (ci-dessous).</p>
+        <p class="sec-txt">Le fichier CSV s'ouvre dans Excel ou LibreOffice. Ses colonnes suivent le standard Darwin Core utilisé par les bases de données de biodiversité. Envoie-le toi-même au laboratoire ou à l'association de ton choix.</p>
+        <p class="sec-txt"><strong>Pense à exporter régulièrement.</strong> Les fiches ne sont gardées que sur ce téléphone. Sur iPhone, Safari peut effacer les données d'un site non ouvert pendant 7 jours : ajoute l'appli à l'écran d'accueil pour l'éviter, et fais une sauvegarde de ton carnet (ci-dessous).</p>
       </section>
       <section class="sec">
         <h2 class="sec-title">Sauvegarder mon carnet</h2>
-        <p class="sec-txt">Un fichier avec toutes vos fiches, sorties et photos, pour les retrouver sur un autre téléphone. Il contient vos positions exactes : gardez-le pour vous (Fichiers, Drive, iCloud, mail à vous-même).</p>
+        <p class="sec-txt">Un fichier avec toutes tes fiches, sorties et photos, pour les retrouver sur un autre téléphone. Il contient tes positions exactes : garde-le pour toi (Fichiers, Drive, iCloud, mail à toi-même).</p>
         <div class="col">
           <button class="btn" id="btn-backup">Sauvegarder mon carnet</button>
           <button class="btn" id="btn-restore">Restaurer une sauvegarde</button>
@@ -315,7 +342,7 @@
       </section>
       <section class="sec">
         <h2 class="sec-title">Photos de référence</h2>
-        <p class="sec-txt">Les photos qui aident à reconnaître les espèces viennent de Wikimedia Commons. Téléchargez-les une fois avec du réseau (quelques Mo) pour les avoir en mer sans connexion.</p>
+        <p class="sec-txt">Les photos qui aident à reconnaître les espèces viennent de Wikimedia Commons. Télécharge-les une fois avec du réseau (quelques Mo) pour les avoir sans connexion, même au large.</p>
         <button class="btn btn-block" id="btn-photos-offline">Télécharger les photos</button>
         <p class="hint" id="photos-offline-status"></p>
       </section>
@@ -323,7 +350,7 @@
         <h2 class="sec-title">À propos</h2>
         <p class="sec-txt">Cette appli est un outil de collecte : elle n'analyse rien et ne tire aucune conclusion. L'analyse reste aux scientifiques.</p>
         <p class="sec-txt">Liste d'espèces de départ (<span id="species-total"></span> espèces), noms scientifiques vérifiés dans le registre mondial WoRMS. <strong>Liste encore à valider par un spécialiste.</strong></p>
-        <p class="sec-txt">Cette appli n'affiche aucune règle de pêche et ne remplace pas la déclaration obligatoire des prises de pêche de loisir (RecFishing, ou Catchmachine dans les parcs marins de Méditerranée). Pour la réglementation de la pêche de loisir, consultez les sources officielles (DIRM Méditerranée, affaires maritimes).</p>
+        <p class="sec-txt">Cette appli n'affiche aucune règle de pêche et ne remplace pas la déclaration obligatoire des prises de pêche de loisir (RecFishing, ou Catchmachine dans les parcs marins de Méditerranée). Pour la réglementation de la pêche de loisir, consulte les sources officielles (DIRM Méditerranée, affaires maritimes).</p>
         <p class="sec-txt muted">Version <span id="app-version"></span></p>
       </section>
       <section class="sec">
@@ -353,7 +380,7 @@
         <button type="button" class="btn-link head-link" id="sortie-cancel">Annuler</button>
       </div>
       <p id="sortie-summary" class="hint"></p>
-      <p class="hint">Mettez l'heure où vous avez vraiment commencé, souvent avant la première fiche.</p>
+      <p class="hint">Mets l'heure où tu as vraiment commencé, souvent avant la première fiche.</p>
       <label class="lbl" for="s-debut">Début</label>
       <input id="s-debut" type="datetime-local" class="num">
       <label class="lbl" for="s-fin">Fin</label>
@@ -377,6 +404,7 @@
   <div id="toast" class="toast" hidden></div>
 
   <nav class="tabbar" id="tabbar" hidden>
+    <button data-go="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 L12 4 L20 11 M6 10 V20 H18 V10"/></svg>Accueil</button>
     <button data-go="form"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nouvelle</button>
     <button data-go="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/></svg>Fiches</button>
     <button data-go="carnet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14"/></svg>Carnet</button>
@@ -391,6 +419,8 @@
   <script src="js/photos.js"></script>
   <script src="js/exif.js"></script>
   <script src="js/backup.js"></script>
+  <script src="js/conseils.js"></script>
+  <script src="js/mascot.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

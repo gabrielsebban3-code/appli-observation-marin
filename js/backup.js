@@ -79,7 +79,7 @@ const Backup = (() => {
       const commentLen = v.getUint16(p + 32, true);
       const local = v.getUint32(p + 42, true);
       const name = dec.decode(buf.subarray(p + 46, p + 46 + nameLen));
-      if (method !== 0) throw new Error("Ce fichier a été recompressé : utilisez le fichier d'origine créé par l'appli.");
+      if (method !== 0) throw new Error("Ce fichier a été recompressé : utilise le fichier d'origine créé par l'appli.");
       const lName = v.getUint16(local + 26, true);
       const lExtra = v.getUint16(local + 28, true);
       const start = local + 30 + lName + lExtra;
@@ -104,7 +104,7 @@ const Backup = (() => {
       throw new Error("Fichier de sauvegarde abîmé.");
     }
     if (data.format !== FORMAT || !Array.isArray(data.observations)) throw new Error("Ce fichier n'est pas une sauvegarde de l'appli.");
-    if (data.version > VERSION) throw new Error("Sauvegarde faite avec une version plus récente de l'appli : mettez l'appli à jour.");
+    if (data.version > VERSION) throw new Error("Sauvegarde faite avec une version plus récente de l'appli : mets l'appli à jour.");
 
     const result = { added: 0, updated: 0, unchanged: 0, sorties: 0 };
     for (const o of data.observations) {

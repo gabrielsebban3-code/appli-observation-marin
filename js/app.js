@@ -1,10 +1,11 @@
 /* Interface de l'appli. Aucune bibliothèque externe, aucun outil de compilation. */
 (() => {
-  const APP_VERSION = "1.7.0";
+  const APP_VERSION = "1.8.0";
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
   const TITLES = {
+    home: "Accueil",
     onboarding: "Observations marines",
     list: "Mes fiches",
     form: "Nouvelle observation",
@@ -54,9 +55,11 @@
   }
 
   let toastTimer = null;
-  function toast(html, ms = 3500) {
+  // expr : expression du personnage à côté du message (seulement aux moments clés)
+  function toast(html, ms = 3500, expr = null) {
     const t = $("#toast");
-    t.innerHTML = html;
+    t.classList.toggle("with-mascot", !!expr);
+    t.innerHTML = expr ? `${Mascot.svg(expr)}<span>${html}</span>` : html;
     t.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => (t.hidden = true), ms);
@@ -85,20 +88,16 @@
     const box = $("#celebrate");
     const g = groupOf(sp.group);
     box.style.cssText = gc(sp.group);
-    let bubbles = "";
-    for (let i = 0; i < 18; i++) {
-      const size = 8 + Math.random() * 26;
-      bubbles += `<span class="bubble" style="left:${Math.random() * 100}%;width:${size}px;height:${size}px;animation-duration:${2.5 + Math.random() * 3}s;animation-delay:${Math.random() * 1.2}s;--dx:${(Math.random() - 0.5) * 80}px"></span>`;
-    }
-    box.innerHTML = `${bubbles}
+    box.innerHTML = `
       <div class="reveal">
-        <div class="kicker">Nouvelle espèce au carnet</div>
+        ${Mascot.svg("felicite")}
+        <div class="kicker">Nouvelle espèce dans ton carnet !</div>
         <div class="art">${Drawings.forSpecies(sp)}</div>
         <div class="sp-fr">${esc(sp.fr)}</div>
         <div class="latin muted">${esc(sp.sci)}</div>
         <div style="margin-top:6px"><span class="aphia">WoRMS ${sp.aphia}</span> ${speciesBadges(sp)}</div>
         <div class="pts">+${points} pts</div>
-        <div class="muted tiny" style="margin-top:8px">Touchez pour continuer</div>
+        <div class="muted tiny" style="margin-top:8px">Touche pour continuer</div>
       </div>`;
     box.hidden = false;
     const close = () => { box.hidden = true; box.innerHTML = ""; box.removeEventListener("click", close); };
@@ -289,9 +288,9 @@
     const debut = $("#s-debut").value;
     const fin = $("#s-fin").value;
     const errors = [];
-    if (!debut || !fin) errors.push("Indiquez le début et la fin de la sortie.");
+    if (!debut || !fin) errors.push("Indique le début et la fin de la sortie.");
     else if (fin < debut) errors.push("La fin doit être après le début.");
-    else if (new Date(fin) - new Date(debut) > 48 * 3600 * 1000) errors.push("Une sortie dure au plus 48 h. Vérifiez les dates.");
+    else if (new Date(fin) - new Date(debut) > 48 * 3600 * 1000) errors.push("Une sortie dure au plus 48 h. Vérifie les dates.");
     const engins = numOrNull($("#s-engins").value);
     const profMax = numOrNull($("#s-profmax").value);
     if (s.mode === "peche" && engins !== null && (engins < 0 || engins > 500)) errors.push("Le nombre d'engins doit être entre 0 et 500.");
@@ -327,6 +326,7 @@
     document.body.classList.toggle("has-savebar", view === "form");
     $$("#tabbar button").forEach((b) => b.classList.toggle("active", b.dataset.go === view));
     window.scrollTo(0, 0);
+    if (view === "home") renderHome();
     if (view === "list") renderList();
     if (view === "carnet") renderCarnet();
     if (view === "settings") renderSettings();
@@ -377,12 +377,102 @@
     return isNaN(d) ? "" : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   }
 
+  // ---------- Accueil ----------
+  const LONG_ABSENCE_MS = 30 * 24 * 3600 * 1000;
+
+  function homeMessage(obs) {
+    if (!obs.length) return [`Salut, moi c'est ${Mascot.NAME} !`, "Après chaque sortie, note ce que tu as vu. Ça prend 30 secondes."];
+    const lastTime = Math.max(...obs.map((o) => new Date(o.datetime || o.createdAt || 0).getTime() || 0));
+    if (Date.now() - lastTime > LONG_ABSENCE_MS) return ["Ça faisait un moment !", "Les sars ont demandé de tes nouvelles. On note ta prochaine sortie ?"];
+    const today = new Date().toDateString();
+    const n = obs.filter((o) => o.datetime && new Date(o.datetime).toDateString() === today).length;
+    if (n) return [`${n} fiche${n > 1 ? "s" : ""} aujourd'hui, bien joué.`, "Un oubli ? Le gros bouton est juste en dessous."];
+    return ["Te revoilà !", "Alors, qu'est-ce que tu as vu aujourd'hui ?"];
+  }
+
+  // Conseil du jour : un par jour, pris dans js/conseils.js, adapté au profil.
+  function tipOfTheDay() {
+    const list = CONSEILS.filter((c) => c.moment === "conseil" && (c.mode === "tous" || state.role === "both" || c.mode === state.role));
+    if (!list.length) return null;
+    const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
+    return list[day % list.length];
+  }
+
+  async function renderHome() {
+    const obs = await DB.allObservations();
+    const [title, line] = homeMessage(obs);
+    $("#home-mascot").innerHTML = Mascot.svg("accueil");
+    $("#home-say").innerHTML = `<strong>${esc(title)}</strong>${esc(line)}`;
+
+    const tip = tipOfTheDay();
+    $("#tip").textContent = tip ? tip.texte : "";
+    $("#tip-kind").textContent = tip && tip.id.startsWith("utilite") ? "À quoi ça sert" : "Astuce de terrain";
+    $("#tip-src").innerHTML = !tip
+      ? ""
+      : "Source : " + (tip.source.url ? `<a href="${esc(tip.source.url)}" target="_blank" rel="noopener">${esc(tip.source.titre)}</a>` : esc(tip.source.titre));
+
+    // Aperçu du carnet, sans pression : combien d'espèces, et les dernières notées.
+    const c = Scoring.carnet(obs);
+    const found = Object.keys(c.perSpecies);
+    const sum = $("#home-carnet-sum");
+    const row = $("#home-carnet-row");
+    if (!found.length) {
+      sum.textContent = "Chaque espèce que tu notes rejoint ton carnet. Il t'attend.";
+      row.hidden = true;
+    } else {
+      sum.innerHTML = `<b>${found.length}</b> espèce${found.length > 1 ? "s" : ""} dans ton carnet. ${found.length > 1 ? "Les dernières" : "La première"} :`;
+      const recent = [];
+      obs
+        .filter((o) => o.speciesId && c.perSpecies[o.speciesId])
+        .sort((a, b) => (b.datetime || "").localeCompare(a.datetime || ""))
+        .forEach((o) => !recent.includes(o.speciesId) && recent.push(o.speciesId));
+      row.innerHTML = recent
+        .slice(0, 4)
+        .map((id) => SPECIES_BY_ID[id])
+        .map((sp) => `<figure>${Drawings.forSpecies(sp)}<figcaption>${esc(sp.fr.replace(/ \(.*\)/, ""))}</figcaption></figure>`)
+        .join("");
+      row.hidden = false;
+    }
+
+    // Ligne discrète : fiches qui ne sont pas encore parties vers les chercheurs.
+    const pending = obs.filter(isPendingExport).length;
+    $("#home-pending").hidden = !pending || !$("#home-remind").hidden;
+    $("#home-pending-txt").textContent = pendingText(pending);
+  }
+
+  /*
+   * Rappel d'envoi (apparence seulement). La logique — envoi automatique
+   * coupé, fin de sortie, une fois par mois au plus, jamais pendant la
+   * saisie — est faite avec l'envoi automatique. Ici : l'affichage.
+   * onAction(action) reçoit "envoyer", "plus-tard" ou "ne-plus-rappeler".
+   */
+  function showSendReminder(n, onAction) {
+    const box = $("#home-remind");
+    box.innerHTML = `<div class="remind-in">${Mascot.svg("reflechit")}<div>
+        <p><strong>Tu as ${n} fiche${n > 1 ? "s" : ""} qui n'${n > 1 ? "ont" : "a"} pas rejoint les chercheurs.</strong> On les envoie ?</p>
+        <div class="acts"><button type="button" class="btn fill" data-act="envoyer">Envoyer</button><button type="button" class="btn" data-act="plus-tard">Plus tard</button></div>
+        <button type="button" class="btn-link" data-act="ne-plus-rappeler">Ne plus me le rappeler</button>
+        <p class="who">Partagé : espèce, date, zone approximative, jamais ton nom. Ta position exacte reste sur ton téléphone.</p>
+      </div></div>`;
+    box.hidden = false;
+    $("#home-pending").hidden = true;
+    box.onclick = (e) => {
+      const b = e.target.closest("[data-act]");
+      if (!b) return;
+      box.hidden = true;
+      box.innerHTML = "";
+      if (onAction) onAction(b.dataset.act);
+      renderHome();
+    };
+  }
+  window.ObsMarines = Object.assign(window.ObsMarines || {}, { showSendReminder });
+
   // ---------- Liste ----------
   async function renderList() {
     const obs = (await DB.allObservations()).sort((a, b) => (b.datetime || "").localeCompare(a.datetime || ""));
     const pending = obs.filter(isPendingExport).length;
     $("#export-pending").hidden = pending === 0;
-    $("#export-pending-txt").textContent = `${pendingText(pending)}. ${pending === 1 ? "Elle ne quitte ce téléphone que si vous l'exportez." : "Elles ne quittent ce téléphone que si vous les exportez."}`;
+    $("#export-pending-txt").textContent = `${pendingText(pending)}. ${pending === 1 ? "Elle ne quitte ce téléphone que si tu l'exportes." : "Elles ne quittent ce téléphone que si tu les exportes."}`;
     const c = Scoring.carnet(obs);
     $("#stat-fiches").textContent = obs.length;
     $("#stat-especes").textContent = Object.keys(c.perSpecies).length;
@@ -439,8 +529,8 @@
   }
 
   const MODE_HINT = {
-    plongee: "Fiche de plongée : vous pourrez noter la température de l'eau, le type de fond et le comportement.",
-    peche: "Fiche de pêche : vous pourrez noter la longueur, si l'animal est relâché ou gardé, la méthode et le poids.",
+    plongee: "Fiche de plongée : tu pourras noter la température de l'eau, le type de fond et le comportement.",
+    peche: "Fiche de pêche : tu pourras noter la longueur, si l'animal est relâché ou gardé, la méthode et le poids.",
   };
   function applyMode() {
     $$("[data-only]").forEach((el) => (el.hidden = el.dataset.only !== state.draft.mode));
@@ -543,7 +633,7 @@
     const recentAll = (state.recent || []).map((id) => SPECIES_BY_ID[id]).filter(Boolean);
     const recentTop = choosing && !q && !state.draft.group && recentAll.length > 0;
     $("#species-recent").hidden = !recentTop;
-    $("#species-recent").innerHTML = recentTop ? `<p class="quick-head">Vos espèces récentes</p>${recentAll.slice(0, 6).map(speciesRow).join("")}` : "";
+    $("#species-recent").innerHTML = recentTop ? `<p class="quick-head">Tes espèces récentes</p>${recentAll.slice(0, 6).map(speciesRow).join("")}` : "";
     const picker = $("#species-picker");
     picker.hidden = !choosing || (!q && !state.draft.group);
     if (picker.hidden) return;
@@ -553,7 +643,7 @@
     if (!q) {
       const recent = (state.recent || []).map((id) => SPECIES_BY_ID[id]).filter((sp) => sp && sp.group === state.draft.group);
       if (recent.length) {
-        recentHtml = `<p class="quick-head">Vos espèces récentes</p>${recent.map(row).join("")}<p class="quick-head">Toutes les espèces</p>`;
+        recentHtml = `<p class="quick-head">Tes espèces récentes</p>${recent.map(row).join("")}<p class="quick-head">Toutes les espèces</p>`;
         list = list.filter((sp) => !recent.includes(sp));
       }
     }
@@ -608,11 +698,11 @@
     if (sp) {
       box.innerHTML = `${change}<div class="sel-main">${refPhoto(sp, "sel")}<div><span class="fr">${esc(sp.fr)}</span><span class="latin">${esc(sp.sci)}</span></div></div>
         ${speciesBadges(sp) ? `<div class="meta">${speciesBadges(sp)}</div>` : ""}
-        ${sp.protected ? `<p class="note protected">Espèce protégée : ne la prélevez pas. L'observer et la photographier est très utile, mais cette fiche ne rapporte aucun point.</p>` : ""}
-        ${sp.alien ? `<p class="note alien">Espèce non indigène en Méditerranée : votre signalement intéresse beaucoup les chercheurs.</p>` : ""}`;
+        ${sp.protected ? `<p class="note protected">Espèce protégée : ne la prélève pas. L'observer et la photographier est très utile, mais cette fiche ne rapporte aucun point.</p>` : ""}
+        ${sp.alien ? `<p class="note alien">Espèce non indigène en Méditerranée : ton signalement intéresse beaucoup les chercheurs.</p>` : ""}`;
     } else if (unknown) {
       box.innerHTML = `${change}<span class="fr">${state.draft.autreEspece ? "Autre espèce" : "Espèce non identifiée"}</span><span class="latin" style="font-style:normal">Le groupe est enregistré. C'est mieux qu'une espèce devinée.</span>
-        <label class="other-lbl" for="f-autre-espece">Vous pensez à une espèce absente de la liste ? (facultatif)</label>
+        <label class="other-lbl" for="f-autre-espece">Tu penses à une espèce absente de la liste ? (facultatif)</label>
         <input id="f-autre-espece" type="text" autocomplete="off" placeholder="Nom commun ou scientifique" value="${esc(state.draft.autreEspece || "")}">
         <p class="hint">Ce nom sera transmis marqué « à vérifier ».</p>`;
     }
@@ -643,7 +733,7 @@
     const photoDate = await Exif.dateTaken(file);
     const blob = await resizePhoto(file);
     e.target.value = "";
-    if (!blob) return toast("Cette photo n'a pas pu être lue. Essayez-en une autre.");
+    if (!blob) return toast("Cette photo n'a pas pu être lue. Essaie-en une autre.");
     state.photoBlob = blob;
     state.photoDate = photoDate;
     state.photoRemoved = false;
@@ -729,7 +819,7 @@
       },
       (err) => {
         status.textContent =
-          err.code === 1 ? "Accès à la position refusé. Vous pouvez la saisir à la main." : "Pas de signal GPS pour l'instant. Réessayez ou saisissez-la à la main.";
+          err.code === 1 ? "Accès à la position refusé. Tu peux la saisir à la main." : "Pas de signal GPS pour l'instant. Réessaie ou saisis-la à la main.";
         ro.removeAttribute("data-searching");
         updateReadout();
         setWhereEdit(true);
@@ -878,14 +968,14 @@
     updateReadout();
     // Fiche reprise : on garde la position notée au moment de l'observation.
     if (!obs && !hasPos) locate();
-    if (saved) toast("Fiche en cours reprise là où vous l'aviez laissée.");
+    if (saved) toast("Fiche en cours reprise là où tu l'avais laissée.");
   }
 
   function saveErrorText(err) {
     const full = err && (err.name === "QuotaExceededError" || /quota/i.test(String(err.message || err.name || "")));
     return full
-      ? "La fiche n'a pas été enregistrée : le téléphone manque de place. Votre saisie est gardée à l'écran. Exportez vos fiches (Réglages) ou libérez de la place, puis touchez à nouveau Enregistrer."
-      : "La fiche n'a pas été enregistrée à cause d'une erreur du téléphone. Votre saisie est gardée à l'écran : touchez à nouveau Enregistrer.";
+      ? "La fiche n'a pas été enregistrée : le téléphone manque de place. Ta saisie est gardée à l'écran. Exporte tes fiches (Réglages) ou libère de la place, puis touche à nouveau Enregistrer."
+      : "La fiche n'a pas été enregistrée à cause d'une erreur du téléphone. Ta saisie est gardée à l'écran : touche à nouveau Enregistrer.";
   }
 
   $("#obs-form").addEventListener("submit", async (e) => {
@@ -911,16 +1001,16 @@
   async function submitForm() {
     const d = state.draft;
     const errors = [];
-    if (!d.group) errors.push("Choisissez un groupe (poisson, crabe…).");
-    if (!d.certitude) errors.push("Indiquez votre certitude sur l'identification.");
+    if (!d.group) errors.push("Choisis un groupe (poisson, crabe…).");
+    if (!d.certitude) errors.push("Indique ta certitude sur l'identification.");
     const lat = numOrNull($("#f-lat").value);
     const lon = numOrNull($("#f-lon").value);
-    if ((lat === null) !== (lon === null)) errors.push("Indiquez la latitude et la longitude, ou aucune des deux.");
+    if ((lat === null) !== (lon === null)) errors.push("Indique la latitude et la longitude, ou aucune des deux.");
     if (lat !== null && (lat < -90 || lat > 90 || lon < -180 || lon > 180)) errors.push("La position saisie n'est pas valide.");
     // Valeurs impossibles (souvent une faute de frappe : 300 au lieu de 30).
     const BOUNDS = [
       ["#f-profondeur", 0, 1000, "La profondeur doit être entre 0 et 1000 m."],
-      ["#f-longueur", 0.1, LENGTH_MAX[d.group] || 400, `${(LENGTH_TYPE[d.group] || ["Longueur"])[0]} : au plus ${LENGTH_MAX[d.group] || 400} cm pour ce groupe. Vérifiez la valeur et l'unité (cm).`],
+      ["#f-longueur", 0.1, LENGTH_MAX[d.group] || 400, `${(LENGTH_TYPE[d.group] || ["Longueur"])[0]} : au plus ${LENGTH_MAX[d.group] || 400} cm pour ce groupe. Vérifie la valeur et l'unité (cm).`],
       ["#f-poids", 1, 700000, "Le poids doit être en grammes, entre 1 g et 700 kg."],
       ["#f-temperature", 0, 35, "La température de l'eau doit être entre 0 et 35 °C."],
       ["#f-nombre", 1, 100000, "Le nombre d'individus doit être d'au moins 1."],
@@ -1007,8 +1097,8 @@
       if (gained > 0) msg = `Fiche enregistrée · <strong>+${gained} pts</strong>`;
       else if (b.unconfirmed) msg = "Fiche enregistrée. Sans photo prise sur place, elle ne rapporte pas de points, mais elle reste utile aux chercheurs.";
       else if (gained < 0) msg = `Fiche enregistrée · ${gained} pts (fiche moins complète qu'avant)`;
-      else msg = "Fiche enregistrée. Votre carnet a déjà une fiche aussi complète pour cette espèce : merci, chaque fiche compte pour les chercheurs.";
-      if (isNew) msg += `<br>${b.unconfirmed ? "Ajoutée à votre carnet, à confirmer avec une photo prise sur place" : "Nouvelle espèce dans votre carnet"} : ${esc(sp.fr)}.`;
+      else msg = "Fiche enregistrée. Ton carnet a déjà une fiche aussi complète pour cette espèce : merci, chaque fiche compte pour les chercheurs.";
+      if (isNew) msg += `<br>${b.unconfirmed ? "Ajoutée à ton carnet, à confirmer avec une photo prise sur place" : "Nouvelle espèce dans ton carnet"} : ${esc(sp.fr)}.`;
     }
     // Nouvelle fiche : on reste sur la saisie, prête pour la suivante.
     if (wasEditing) show("list");
@@ -1017,7 +1107,7 @@
     const wasVerified = sp && before.perSpecies[obs.speciesId] && before.perSpecies[obs.speciesId].photo;
     const isNewSp = sp && !b.protected && !b.unconfirmed && !wasVerified;
     if (isNewSp && !wasEditing && after.total > before.total) celebrate(sp, after.total - before.total);
-    else toast(msg, 5000);
+    else toast(msg, 5000, b.unconfirmed ? "avertit" : Scoring.isComplete(obs) ? "felicite" : "content");
   }
 
   $("#btn-delete").addEventListener("click", async () => {
@@ -1096,7 +1186,7 @@
       $("#identify-title").textContent = s.group === "poisson" ? "3. Laquelle ressemble le plus ?" : "2. Laquelle ressemble le plus ?";
       html = list.map(speciesCard).join("");
       html += `<button type="button" class="btn btn-block none-opt" data-none="1">Aucune ne correspond, ou je ne suis pas sûr : garder seulement le groupe</button>`;
-      html += `<p class="muted small">Liste de ${SPECIES.length} espèces courantes. Si votre animal n'y est pas, gardez le groupe : vous pourrez écrire le nom auquel vous pensez.</p>`;
+      html += `<p class="muted small">Liste de ${SPECIES.length} espèces courantes. Si ton animal n'y est pas, garde le groupe : tu pourras écrire le nom auquel tu penses.</p>`;
     }
     s.method = "questionnaire guidé";
     body.innerHTML = html;
@@ -1143,8 +1233,8 @@
       `Points d'une fiche : fiche avec photo +${P.fiche} · photo +${P.photo} · repère de taille +${P.repere} · position +${P.position} · profondeur +${P.profondeur} · longueur mesurée (pêche) ou température de l'eau (plongée) +${P.mesure}`,
       `« Je ne sais pas » vaut autant qu'une espèce nommée : une fiche sans espèce compte comme une espèce à identifier, une fois par sortie et par groupe.`,
       `Une prise relâchée, une prise gardée et une simple observation valent exactement pareil.`,
-      `Votre certitude ne change pas les points : dire « incertain » ou « je ne sais pas » est toujours bienvenu.`,
-      `Les espèces protégées ne rapportent jamais de point. Observez-les sans les prélever.`,
+      `Ta certitude ne change pas les points : dire « incertain » ou « je ne sais pas » est toujours bienvenu.`,
+      `Les espèces protégées ne rapportent jamais de point. Observe-les sans les prélever.`,
       `Médailles : à confirmer (sans photo prise sur place) · avec photo · fiche complète (photo + repère + position + profondeur + mesure).`,
     ]
       .map((t) => `<li>${esc(t)}</li>`)
@@ -1259,7 +1349,7 @@
     try {
       await DB.markExported(obs.map((o) => o.id), sorties.map((s) => s.id), at);
       await DB.setSetting("lastExportAt", at);
-      toast(`Fichier créé avec ${obs.length} fiche${obs.length > 1 ? "s" : ""}. Envoyez-le au laboratoire ou à l'association de votre choix.`, 5000);
+      toast(`Fichier créé avec ${obs.length} fiche${obs.length > 1 ? "s" : ""}. Envoie-le au laboratoire ou à l'association de ton choix.`, 5000);
     } catch (e) {
       /* le fichier est créé ; seul le compteur ne sera pas à jour */
     }
@@ -1303,7 +1393,7 @@
   }
 
   function photoStatusText(ok, total) {
-    return ok === total ? `Les ${ok} photos sont disponibles hors ligne.` : `${ok} photos sur ${total} disponibles hors ligne. Réessayez avec une meilleure connexion.`;
+    return ok === total ? `Les ${ok} photos sont disponibles hors ligne.` : `${ok} photos sur ${total} disponibles hors ligne. Réessaie avec une meilleure connexion.`;
   }
 
   $("#btn-photos-offline").addEventListener("click", async () => {
@@ -1340,7 +1430,7 @@
       await DB.setSetting("lastBackupAt", new Date().toISOString());
       toast(`Sauvegarde créée : ${b.count} fiche${b.count > 1 ? "s" : ""}, ${b.photos} photo${b.photos > 1 ? "s" : ""}.`, 4500);
     } catch (e) {
-      status.textContent = "La sauvegarde n'a pas pu être créée. Réessayez, ou libérez de la place sur le téléphone.";
+      status.textContent = "La sauvegarde n'a pas pu être créée. Réessaie, ou libère de la place sur le téléphone.";
       return;
     }
     renderSettings();
@@ -1371,7 +1461,7 @@
   });
 
   $("#btn-wipe").addEventListener("click", async () => {
-    if (!window.confirm("Effacer toutes vos fiches et photos de ce téléphone ? Pensez à exporter avant. Cette action est définitive.")) return;
+    if (!window.confirm("Effacer toutes tes fiches et photos de ce téléphone ? Pense à exporter avant. Cette action est définitive.")) return;
     const obs = await DB.allObservations();
     for (const o of obs) await DB.deleteObservation(o.id);
     for (const s of await DB.allSorties()) await DB.deleteSortie(s.id);
@@ -1472,7 +1562,16 @@
     $("#privacy-note").hidden = !!(await DB.getSetting("privacySeen"));
     showInstallNote();
     updateLevel(Scoring.carnet(await DB.allObservations()).total);
-    openForm(null);
+    // L'accueil ne doit jamais retarder la saisie : pendant une sortie en cours,
+    // ou s'il reste une fiche commencée, on ouvre directement sur la saisie.
+    let draftLeft = null;
+    try {
+      draftLeft = await DB.getSetting("draft");
+    } catch (e) {
+      draftLeft = null;
+    }
+    if ((await loadOpenSortie()) || draftLeft) openForm(null);
+    else show("home");
     checkStorage();
     // Photos de référence : téléchargées dès la première ouverture avec réseau.
     const cached = (await DB.getSetting("photosCachedV3")) || 0;
