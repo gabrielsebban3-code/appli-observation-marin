@@ -24,8 +24,8 @@
   --save-dark: #742a16;
   --save-ink: #fdf6ea;
   --protected: #1e6b3a;
-  --radius: 10px;
-  --radius-lg: 16px;
+  --radius: 6px;          /* coins nets, comme un guide de terrain (revue DA 2026-12-02) */
+  --radius-lg: 10px;
   --serif: "Fraunces", "Iowan Old Style", Georgia, serif;
   --sans: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --tabbar-h: 56px;
@@ -237,7 +237,7 @@ details.more[open] summary::before { content: "–"; }
 .btn-save {
   display: block; width: 100%; max-width: 608px; margin: 0 auto; min-height: 50px;
   font-family: var(--serif); font-size: 1.2rem; font-weight: 600; letter-spacing: .005em; font-variation-settings: "SOFT" 100;
-  border: 0; border-bottom: 3px solid var(--save-dark); border-radius: 14px;
+  border: 0; border-bottom: 3px solid var(--save-dark); border-radius: 8px;
   background: var(--save); color: var(--save-ink); cursor: pointer;
 }
 .btn-save:active { transform: translateY(2px); border-bottom-width: 1px; }
@@ -428,3 +428,81 @@ button:active, .photo-zone:active { transform: scale(.97); }
 #sortie-modal .unit-input { display: flex; }
 #sortie-modal .btn-block { margin-top: 16px; }
 #sortie-modal input[type=datetime-local] { width: 100%; max-width: 100%; box-sizing: border-box; }
+
+/* ---------- Revue DA du 2026-12-02 ----------
+ * Comparaison avec iNaturalist, Merlin (Cornell), DORIS (FFESSM), INPN :
+ * les guides de référence posent le contenu sur la page, sans boîtes
+ * empilées. Le nom commun domine, le nom latin suit en italique gris, la
+ * photo prend la largeur avec son crédit juste dessous. On retire donc
+ * les cartes des écrans Fiches, Carnet, Réglages et de l'aide à
+ * l'identification, au profit de rubriques séparées par un trait.
+ */
+.sec-txt { font-size: .95rem; color: var(--muted); margin: 0 0 12px; }
+.sec-txt strong { color: var(--ink); }
+#view-settings > .sec:first-child, #view-list > :first-child, #view-carnet > :first-child { border-top: 0; padding-top: 4px; }
+#view-settings .col { margin-bottom: 12px; }
+#view-settings .about .sec-txt { color: var(--ink); }
+#view-settings .about .sec-txt.muted { color: var(--muted); }
+#btn-wipe { color: #7a2b1a; }
+
+/* Chiffres clés : posés sur la page, un trait dessous */
+.stats-plain { padding: 6px 0 16px; border-bottom: 1px solid var(--rule); margin-bottom: 4px; }
+.stats-plain .stats-strip { text-align: left; gap: 8px; }
+.stats-plain .stat { font-size: 2rem; line-height: 1.1; font-weight: 500; }
+.stats-plain .tiny, .stats-plain .small { font-size: .9rem; }
+.stats-plain .level-row { font-size: .92rem; }
+.stats-plain .bar { height: 4px; border-radius: 2px; overflow: hidden; }
+.carnet-head { text-align: left; }
+
+/* Liste des fiches : lignes séparées par un trait, photo à gauche */
+.obs-list { margin: 0; }
+.obs-item {
+  display: flex; gap: 14px; align-items: center; width: 100%; min-height: 84px; padding: 12px 0;
+  font: inherit; color: inherit; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--rule); cursor: pointer;
+}
+.obs-item:active { background: var(--track); transform: none; }
+.obs-item .thumb { width: 72px; height: 72px; border-radius: var(--radius); }
+.obs-item .thumb .ref-photo.fill { width: 100%; height: 100%; }
+.obs-text { min-width: 0; flex: 1; }
+.obs-title { font-weight: 700; font-size: 1.05rem; line-height: 1.25; }
+.obs-item .latin { font-size: .95rem; }
+.obs-meta { margin-top: 2px; }
+.empty { padding: 32px 0; text-align: center; color: var(--muted); }
+.empty p { margin: 0 0 14px; font-family: var(--serif); font-style: italic; font-size: 1.15rem; }
+
+/* Carnet : règles en simple rubrique dépliable */
+.rules { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 6px 0; margin: 4px 0 8px; }
+.rules summary { min-height: 44px; }
+.rules ul { padding-bottom: 8px; }
+
+/* Fenêtres : en-tête fixe, titre au centre, actions en liens */
+.modal-box { padding-top: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.modal-head {
+  position: sticky; top: 0; z-index: 2; background: var(--paper);
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  margin: 0 -16px 12px; padding: 6px 16px; border-bottom: 1px solid var(--rule);
+}
+.modal-title { font-family: var(--serif); font-size: 1.15rem; font-weight: 600; color: var(--navy); text-align: center; line-height: 1.2; font-variation-settings: "SOFT" 100; }
+.head-link { min-height: 44px; padding: 8px 0; text-decoration: none; white-space: nowrap; }
+#identify-back { justify-self: start; }
+#identify-close, #sortie-cancel { justify-self: end; grid-column: 3; }
+#sortie-modal .modal-title { grid-column: 2; }
+
+/* Aide à l'identification : formes dessinées, fiches espèce façon guide */
+.option-list { border-top: 1px solid var(--rule); }
+.option {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 10px 2px;
+  font: inherit; font-size: 1rem; line-height: 1.3; color: var(--ink); text-align: left;
+  background: none; border: 0; border-bottom: 1px solid var(--rule);
+}
+.option:active { background: var(--track); transform: none; }
+.option .drawing.opt { width: 76px; height: 38px; flex: none; color: var(--navy); --fill: var(--navy-soft); }
+.choice-grid .choice { background: var(--sheet); border-radius: var(--radius); }
+.sp-card { padding: 0 0 18px; margin: 0 0 18px; border-bottom: 1px solid var(--rule); }
+.sp-card:last-of-type { margin-bottom: 8px; }
+.sp-card .ref-photo.card { border-radius: var(--radius); margin-bottom: 10px; border: 0; padding: 0; background: var(--track); }
+.sp-card .sp-name { font-family: var(--serif); font-size: 1.3rem; font-weight: 600; color: var(--navy); line-height: 1.2; font-variation-settings: "SOFT" 100; }
+.sp-card .latin { color: var(--muted); font-size: 1rem; }
+.sp-card .hint-txt { font-size: .98rem; color: var(--ink); margin-top: 6px; }
+.sp-card .credit { margin-top: 4px; }
+.none-opt { margin: 4px 0 12px; text-align: center; line-height: 1.3; }

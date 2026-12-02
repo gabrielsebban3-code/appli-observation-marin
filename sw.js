@@ -3,8 +3,9 @@
  * Quand vous modifiez un fichier de l'appli, augmentez CACHE_VERSION
  * pour que les téléphones téléchargent la nouvelle version.
  */
-const CACHE_VERSION = "v1.8.0";
-const CACHE = `obs-marines-${CACHE_VERSION}`;
+const CACHE_VERSION = "v1.9.0";
+const PREFIX = "obs-marines-";
+const CACHE = `${PREFIX}${CACHE_VERSION}`;
 const FILES = [
   "./",
   "index.html",
@@ -34,25 +35,36 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== PHOTO_CACHE).map((k) => caches.delete(k))))
+      // Ne supprimer QUE nos anciens caches : l'adresse github.io est partagée
+      // avec d'autres sites du même compte, qui ont leurs propres caches.
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k === "photos-v1" /* ancien nom, v1.8 */ || (k.startsWith(PREFIX) && k !== CACHE && k !== PHOTO_CACHE))
+            .map((k) => caches.delete(k))
+        )
+      )
       .then(() => self.clients.claim())
   );
 });
 
 // Photos de référence Wikimedia : gardées dans un cache à part, pour rester
 // disponibles en mer une fois vues (ou téléchargées depuis les Réglages).
-const PHOTO_CACHE = "photos-v1";
+// Requêtes en mode CORS (Wikimedia l'autorise) : réponses lisibles, donc on
+// peut vérifier qu'elles sont bonnes, et elles ne gonflent pas le quota
+// comme les réponses « opaques ».
+const PHOTO_CACHE = "obs-marines-photos-v2";
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.hostname === "upload.wikimedia.org") {
     event.respondWith(
       caches.open(PHOTO_CACHE).then((c) =>
-        c.match(event.request).then(
+        c.match(event.request, { ignoreVary: true }).then(
           (hit) =>
             hit ||
             fetch(event.request).then((res) => {
-              if (res.ok || res.type === "opaque") c.put(event.request, res.clone());
+              if (res.ok) c.put(event.request, res.clone());
               return res;
             })
         )
@@ -61,11 +73,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then(
+    caches.open(CACHE).then((c) => c.match(event.request, { ignoreSearch: true })).then(
       (cached) =>
         cached ||
         fetch(event.request).catch(() =>
-          event.request.mode === "navigate" ? caches.match("index.html") : Response.error()
+          event.request.mode === "navigate" ? caches.open(CACHE).then((c) => c.match("index.html")) : Response.error()
         )
     )
   );

@@ -1,6 +1,6 @@
 /* Interface de l'appli. Aucune bibliothèque externe, aucun outil de compilation. */
 (() => {
-  const APP_VERSION = "1.0.0";
+  const APP_VERSION = "1.1.0";
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -110,7 +110,7 @@
   function refPhoto(sp, cls = "") {
     const ph = typeof PHOTOS !== "undefined" && PHOTOS[sp.id];
     if (!ph) return `<span class="ref-photo is-drawing ${cls}">${Drawings.forSpecies(sp)}</span>`;
-    return `<span class="ref-photo ${cls}"><img src="${ph.thumb}" alt="" loading="lazy" decoding="async" data-sp="${sp.id}"></span>`;
+    return `<span class="ref-photo ${cls}"><img src="${ph.thumb}" crossorigin="anonymous" referrerpolicy="no-referrer" alt="" loading="lazy" decoding="async" data-sp="${sp.id}"></span>`;
   }
 
   function photoCredit(sp) {
@@ -353,14 +353,14 @@
       const sp = o.speciesId ? SPECIES_BY_ID[o.speciesId] : null;
       const g = GROUPS.find((x) => x.id === o.group);
       const el = document.createElement("button");
-      el.className = "card obs-item";
+      el.className = "obs-item";
       el.style.cssText = gc(o.group);
       el.innerHTML = `
-        <div class="thumb">${o.hasPhoto ? "" : o.speciesId && SPECIES_BY_ID[o.speciesId] ? Drawings.forSpecies(SPECIES_BY_ID[o.speciesId]) : Drawings.forGroup(o.group)}</div>
+        <div class="thumb">${o.hasPhoto ? "" : sp ? refPhoto(sp, "fill") : Drawings.forGroup(o.group)}</div>
         <div class="obs-text">
           <div class="obs-title">${esc(sp ? sp.fr : o.autreEspece ? o.autreEspece + " (à vérifier)" : (g ? g.label + " (espèce inconnue)" : "Observation"))} ${speciesBadges(sp)}</div>
           ${sp ? `<div class="latin muted small">${esc(sp.sci)}</div>` : ""}
-          <div class="obs-meta">${o.mode === "peche" ? "🎣 PÊCHE" : "🤿 PLONGÉE"} · ${esc(formatDate(o.datetime))}${o.profondeur != null ? ` · ${o.profondeur} m` : ""}</div>
+          <div class="obs-meta">${o.mode === "peche" ? "Pêche" : "Plongée"} · ${esc(formatDate(o.datetime))}${o.profondeur != null ? ` · ${o.profondeur} m` : ""}${o.hasPhoto ? " · photo jointe" : ""}</div>
         </div>`;
       el.addEventListener("click", () => openForm(o));
       box.appendChild(el);
@@ -806,7 +806,7 @@
   }
 
   function speciesCard(sp) {
-    return `<div class="card sp-card">
+    return `<div class="sp-card">
       <button type="button" class="sp-card-pick" data-pick="${sp.id}">
         ${refPhoto(sp, "card")}
         <span class="sp-name">${esc(sp.fr)} ${speciesBadges(sp)}</span>
@@ -835,12 +835,12 @@
       html = `<div class="choice-grid">${GROUPS.map((g) => `<button type="button" class="choice" data-g="${g.id}">${Drawings.forGroup(g.id, "big")}${esc(g.label)}</button>`).join("")}</div>`;
     } else if (s.group === "poisson" && !s.shape) {
       $("#identify-title").textContent = "2. Quelle forme ?";
-      html = FISH_SHAPES.map((f) => `<button type="button" class="card option" data-shape="${f.id}">${esc(f.label)}</button>`).join("");
+      html = `<div class="option-list">${FISH_SHAPES.map((f) => `<button type="button" class="option" data-shape="${f.id}">${Drawings.forShape(f.id === "autre" ? "autre" : f.id, "opt")}<span>${esc(f.label)}</span></button>`).join("")}</div>`;
     } else {
       const list = SPECIES.filter((sp) => sp.group === s.group && (!s.shape || sp.shape === s.shape));
       $("#identify-title").textContent = s.group === "poisson" ? "3. Laquelle ressemble le plus ?" : "2. Laquelle ressemble le plus ?";
       html = list.map(speciesCard).join("");
-      html += `<button type="button" class="card option" data-none="1">Aucune ne correspond / je ne suis pas sûr → garder seulement le groupe</button>`;
+      html += `<button type="button" class="btn btn-block none-opt" data-none="1">Aucune ne correspond, ou je ne suis pas sûr : garder seulement le groupe</button>`;
       html += `<p class="muted small">Liste de ${SPECIES.length} espèces courantes. Si votre animal n'y est pas, gardez le groupe : vous pourrez écrire le nom auquel vous pensez.</p>`;
     }
     s.method = "questionnaire guidé";
@@ -992,7 +992,7 @@
   // Photos de référence : rangées dans le même cache que celui du service
   // worker, pour être visibles en mer. Lancé tout seul à l'ouverture si le
   // téléphone a du réseau, et depuis le bouton des Réglages.
-  const PHOTO_CACHE = "photos-v1";
+  const PHOTO_CACHE = "obs-marines-photos-v2"; // même nom que dans sw.js
   let photoJob = null;
   function cachePhotos(onProgress) {
     if (photoJob) return photoJob;
@@ -1006,9 +1006,9 @@
         while (i < urls.length) {
           const u = urls[i++];
           try {
-            if (!(await cache.match(u))) {
-              const res = await fetch(u, { mode: "no-cors" });
-              if (res.ok || res.type === "opaque") await cache.put(u, res);
+            if (!(await cache.match(u, { ignoreVary: true }))) {
+              const res = await fetch(u, { mode: "cors", credentials: "omit", referrerPolicy: "no-referrer" });
+              if (res.ok) await cache.put(u, res);
               else throw new Error("photo indisponible");
             }
             ok++;
@@ -1019,7 +1019,7 @@
         }
       };
       await Promise.all([1, 2, 3, 4].map(worker));
-      await DB.setSetting("photosCached", ok);
+      await DB.setSetting("photosCachedV2", ok);
       return { ok, total: urls.length };
     })().finally(() => (photoJob = null));
     return photoJob;
@@ -1090,7 +1090,7 @@
     updateLevel(Scoring.carnet(await DB.allObservations()).total);
     openForm(null);
     // Photos de référence : téléchargées dès la première ouverture avec réseau.
-    const cached = (await DB.getSetting("photosCached")) || 0;
+    const cached = (await DB.getSetting("photosCachedV2")) || 0;
     if (navigator.onLine && cached < Object.keys(PHOTOS).length) {
       cachePhotos().then((r) => {
         const st = $("#photos-offline-status");
