@@ -50,6 +50,20 @@ const DB = (() => {
     allObservations: () => tx("observations", "readonly", (s) => s.getAll()),
     getObservation: (id) => tx("observations", "readonly", (s) => s.get(id)),
     putObservation: (o) => tx("observations", "readwrite", (s) => s.put(o)),
+    // Fiche et photo écrites dans UNE seule transaction : soit tout est
+    // enregistré, soit rien (pas de photo orpheline si le stockage est plein).
+    saveObservation: async (o, photoBlob, removePhoto) => {
+      const db = await open();
+      return new Promise((resolve, reject) => {
+        const t = db.transaction(["observations", "photos"], "readwrite");
+        t.objectStore("observations").put(o);
+        if (photoBlob) t.objectStore("photos").put(photoBlob, o.id);
+        else if (removePhoto) t.objectStore("photos").delete(o.id);
+        t.oncomplete = () => resolve();
+        t.onerror = () => reject(t.error);
+        t.onabort = () => reject(t.error);
+      });
+    },
     deleteObservation: async (id) => {
       await tx("observations", "readwrite", (s) => s.delete(id));
       await tx("photos", "readwrite", (s) => s.delete(id));

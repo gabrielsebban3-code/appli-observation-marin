@@ -1,6 +1,6 @@
 /* Interface de l'appli. Aucune bibliothèque externe, aucun outil de compilation. */
 (() => {
-  const APP_VERSION = "1.2.0";
+  const APP_VERSION = "1.3.0";
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -324,8 +324,11 @@
   document.addEventListener("click", (e) => {
     const go = e.target.closest("[data-go]");
     if (!go) return;
-    if (go.dataset.go === "form") openForm(null);
-    else show(go.dataset.go);
+    if (go.dataset.go === "form") {
+      // Une fiche commencée n'est jamais effacée par l'onglet « Nouvelle ».
+      if (state.draft && !state.editing) show("form");
+      else openForm(null);
+    } else show(go.dataset.go);
   });
 
   // ---------- Premier lancement ----------
@@ -537,6 +540,7 @@
     state.photoRemoved = false;
     showPhoto(state.photoBlob);
     e.target.value = "";
+    scheduleDraftSave();
   });
 
   $("#btn-photo-remove").addEventListener("click", () => {
@@ -637,15 +641,81 @@
   ["certitude-seg", "methode-seg", "devenir-seg"].forEach((id) => bindSeg(id, { "certitude-seg": "certitude", "methode-seg": "methodePeche", "devenir-seg": "devenir" }[id]));
   bindSeg("mode-seg", "mode");
 
+  // ---------- Brouillon ----------
+  // La fiche en cours est gardée sur le téléphone à chaque changement : si
+  // l'appli est fermée (appel, batterie, mauvais geste), on la retrouve.
+  const DRAFT_FIELDS = ["#f-nombre", "#f-datetime", "#f-lat", "#f-lon", "#f-profondeur", "#f-temperature", "#f-fond", "#f-comportement", "#f-longueur", "#f-poids", "#f-notes"];
+  const USER_FIELDS = ["#f-profondeur", "#f-temperature", "#f-fond", "#f-comportement", "#f-longueur", "#f-poids", "#f-notes"];
+  let draftTimer = null;
+
+  // L'utilisateur a-t-il commencé quelque chose ? (la date et le GPS se remplissent seuls)
+  function draftTouched() {
+    const d = state.draft;
+    if (!d || state.editing) return false;
+    return !!(d.group || d.speciesId || d.certitude || d.devenir || d.methodePeche || state.photoBlob || $("#f-repere").checked ||
+      USER_FIELDS.some((id) => $(id).value !== "") || $("#f-nombre").value !== "1");
+  }
+
+  function scheduleDraftSave() {
+    if (state.editing || !state.draft) return;
+    $("#btn-discard").hidden = !draftTouched();
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(saveDraft, 150);
+  }
+
+  async function saveDraft() {
+    clearTimeout(draftTimer);
+    if (state.editing || !state.draft) return;
+    try {
+      if (!draftTouched()) return await DB.setSetting("draft", null);
+      const fields = {};
+      DRAFT_FIELDS.forEach((id) => (fields[id] = $(id).value));
+      fields.repere = $("#f-repere").checked;
+      await DB.setSetting("draft", { draft: { ...state.draft }, fields, photoBlob: state.photoBlob || null, photoDate: state.photoDate || null, savedAt: new Date().toISOString() });
+    } catch (e) {
+      /* stockage indisponible : la saisie reste à l'écran */
+    }
+  }
+
+  async function clearDraft() {
+    clearTimeout(draftTimer);
+    try {
+      await DB.setSetting("draft", null);
+    } catch (e) {
+      /* rien à faire */
+    }
+  }
+
+  ["input", "change", "click"].forEach((ev) => $("#obs-form").addEventListener(ev, () => setTimeout(scheduleDraftSave, 0)));
+  document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && saveDraft());
+  window.addEventListener("pagehide", () => saveDraft());
+
+  $("#btn-discard").addEventListener("click", async () => {
+    state.draft = null;
+    await clearDraft();
+    await openForm(null);
+    toast("Fiche vidée.");
+  });
+
   async function openForm(obs) {
     state.editing = obs || null;
     state.photoBlob = null;
-    state.photoDate = obs?.photoDate || null;
+    let saved = null;
+    if (!obs) {
+      try {
+        saved = await DB.getSetting("draft");
+      } catch (e) {
+        saved = null;
+      }
+    }
+    state.photoDate = obs?.photoDate || saved?.photoDate || null;
     state.photoRemoved = false;
     const defaultMode = state.lastMode || (state.role === "peche" ? "peche" : "plongee");
     state.draft = obs
       ? { ...obs }
-      : { mode: defaultMode, group: null, speciesId: null, idMethod: null, certitude: null, methodePeche: null, devenir: null, gpsAccuracy: null };
+      : saved
+        ? { ...saved.draft }
+        : { mode: defaultMode, group: null, speciesId: null, idMethod: null, certitude: null, methodePeche: null, devenir: null, gpsAccuracy: null };
 
     // Espèces notées récemment (8 au plus, la plus récente d'abord).
     const past = (await DB.allObservations()).filter((o) => o.speciesId).sort((a, b) => (b.datetime || "").localeCompare(a.datetime || ""));
@@ -673,11 +743,17 @@
     f("#f-poids", obs?.poidsG);
     f("#f-notes", obs?.notes);
     $("#f-repere").checked = !!obs?.repereTaille;
-    $("#gps-status").textContent = obs?.lat != null ? "Position enregistrée." : "";
+    if (saved) {
+      DRAFT_FIELDS.forEach((id) => ($(id).value = saved.fields[id] ?? ""));
+      $("#f-repere").checked = !!saved.fields.repere;
+    }
+    const hasPos = obs?.lat != null || !!saved?.fields["#f-lat"];
+    $("#gps-status").textContent = hasPos ? "Position enregistrée." : "";
     $$("details.more", $("#obs-form")).forEach((d) => (d.open = false));
     setWhereEdit(false);
     $("#form-error").hidden = true;
     $("#btn-delete").hidden = !obs;
+    $("#btn-discard").hidden = !saved;
     $("#btn-save").textContent = obs ? "Enregistrer les modifications" : "Enregistrer l'observation";
 
     showPhoto(null);
@@ -685,13 +761,45 @@
       const blob = await DB.getPhoto(obs.id);
       if (blob) showPhoto(blob);
     }
+    if (saved?.photoBlob) {
+      state.photoBlob = saved.photoBlob;
+      showPhoto(saved.photoBlob);
+    }
     show("form");
     updateReadout();
-    if (!obs) locate();
+    // Fiche reprise : on garde la position notée au moment de l'observation.
+    if (!obs && !hasPos) locate();
+    if (saved) toast("Fiche en cours reprise là où vous l'aviez laissée.");
+  }
+
+  function saveErrorText(err) {
+    const full = err && (err.name === "QuotaExceededError" || /quota/i.test(String(err.message || err.name || "")));
+    return full
+      ? "La fiche n'a pas été enregistrée : le téléphone manque de place. Votre saisie est gardée à l'écran. Exportez vos fiches (Réglages) ou libérez de la place, puis touchez à nouveau Enregistrer."
+      : "La fiche n'a pas été enregistrée à cause d'une erreur du téléphone. Votre saisie est gardée à l'écran : touchez à nouveau Enregistrer.";
   }
 
   $("#obs-form").addEventListener("submit", async (e) => {
     e.preventDefault();
+    // Un seul enregistrement à la fois : un double toucher ne crée pas deux fiches.
+    if (state.saving) return;
+    state.saving = true;
+    $("#btn-save").disabled = true;
+    try {
+      await submitForm();
+    } catch (err) {
+      const box = $("#form-error");
+      box.textContent = saveErrorText(err);
+      box.hidden = false;
+      box.scrollIntoView({ behavior: "smooth", block: "center" });
+      saveDraft();
+    } finally {
+      state.saving = false;
+      $("#btn-save").disabled = false;
+    }
+  });
+
+  async function submitForm() {
     const d = state.draft;
     const errors = [];
     if (!d.group) errors.push("Choisissez un groupe (poisson, crabe…).");
@@ -769,9 +877,12 @@
 
     if (!obs.sortieId) obs.sortieId = await attachToSortie(obs);
     const before = Scoring.carnet(await DB.allObservations());
-    if (state.photoBlob) await DB.putPhoto(id, state.photoBlob);
-    else if (!hasPhoto && hadPhoto) await DB.deletePhoto(id);
-    await DB.putObservation(obs);
+    await DB.saveObservation(obs, state.photoBlob, !hasPhoto && hadPhoto);
+    // Enregistrée : la fiche en cours n'est plus un brouillon.
+    const wasEditing = !!state.editing;
+    state.draft = null;
+    if (!wasEditing) await clearDraft();
+    checkStorage();
     const after = Scoring.carnet(await DB.allObservations());
 
     const b = Scoring.breakdown(obs);
@@ -782,15 +893,15 @@
     } else {
       const gained = after.total - before.total;
       const isNew = sp && !before.perSpecies[obs.speciesId];
-      msg = `Fiche enregistrée${state.editing ? "" : ` · <strong>+${gained} pts</strong>`}`;
+      msg = `Fiche enregistrée${wasEditing ? "" : ` · <strong>+${gained} pts</strong>`}`;
       if (isNew) msg += `<br>Nouvelle espèce dans votre carnet : ${esc(sp.fr)} !`;
       if (b.unconfirmed) msg += `<br><span class="small">Sans photo prise sur place, la fiche est gardée mais ne rapporte pas de points.</span>`;
     }
     show("list");
     const isNewSp = sp && !b.protected && !before.perSpecies[obs.speciesId];
-    if (isNewSp && !state.editing) celebrate(sp, after.total - before.total);
+    if (isNewSp && !wasEditing) celebrate(sp, after.total - before.total);
     else toast(msg, 4500);
-  });
+  }
 
   $("#btn-delete").addEventListener("click", async () => {
     if (!state.editing) return;
@@ -895,6 +1006,7 @@
       renderGroupChips();
       renderSelectedSpecies();
       closeIdentify();
+      scheduleDraftSave();
     } else if (none) {
       state.draft.group = s.group;
       state.draft.speciesId = null;
@@ -902,6 +1014,7 @@
       renderGroupChips();
       renderSelectedSpecies();
       closeIdentify();
+      scheduleDraftSave();
     }
   });
 
@@ -1103,6 +1216,18 @@
     DB.setSetting("privacySeen", true);
   });
 
+  // Prévient AVANT que le stockage soit plein (sinon les fiches ne s'enregistrent plus).
+  async function checkStorage() {
+    try {
+      if (!navigator.storage || !navigator.storage.estimate) return;
+      const { usage = 0, quota = 0 } = await navigator.storage.estimate();
+      const low = quota > 0 && (quota - usage < 50 * 1024 * 1024 || usage / quota > 0.9);
+      $("#storage-note").hidden = !low;
+    } catch (e) {
+      /* estimation indisponible */
+    }
+  }
+
   // ---------- Démarrage ----------
   (async () => {
     updateOnline();
@@ -1118,6 +1243,7 @@
     $("#privacy-note").hidden = !!(await DB.getSetting("privacySeen"));
     updateLevel(Scoring.carnet(await DB.allObservations()).total);
     openForm(null);
+    checkStorage();
     // Photos de référence : téléchargées dès la première ouverture avec réseau.
     const cached = (await DB.getSetting("photosCachedV2")) || 0;
     if (navigator.onLine && cached < Object.keys(PHOTOS).length) {

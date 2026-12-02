@@ -92,6 +92,9 @@
         <p>Vos observations restent sur ce téléphone. Rien n'est envoyé sans votre accord, et la position exportée est approximative.</p>
         <button type="button" class="btn-link" id="btn-privacy-ok">Compris</button>
       </div>
+      <div id="storage-note" class="notice" role="status" hidden>
+        <p>Le téléphone manque de place pour l'appli. Exportez vos fiches (Réglages) et libérez de la place, sinon les prochaines fiches risquent de ne pas s'enregistrer.</p>
+      </div>
       <form id="obs-form" novalidate>
         <section class="sec">
           <h2 class="sec-title">Sortie</h2>
@@ -226,6 +229,7 @@
 
         <div id="form-error" class="error" role="alert" hidden></div>
         <button type="button" class="btn-link danger" id="btn-delete" hidden>Supprimer cette fiche</button>
+        <button type="button" class="btn-link" id="btn-discard" hidden>Vider la fiche et recommencer</button>
       </form>
       <div class="savebar">
         <button type="submit" form="obs-form" class="btn-save" id="btn-save">Enregistrer l'observation</button>
