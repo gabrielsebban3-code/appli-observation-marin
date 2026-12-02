@@ -68,6 +68,22 @@ const DB = (() => {
       await tx("observations", "readwrite", (s) => s.delete(id));
       await tx("photos", "readwrite", (s) => s.delete(id));
     },
+    // Marque des fiches et des sorties comme exportées, en une seule écriture.
+    markExported: async (obsIds, sortieIds, at) => {
+      const db = await open();
+      return new Promise((resolve, reject) => {
+        const t = db.transaction(["observations", "sorties"], "readwrite");
+        const mark = (store, id) => {
+          const req = t.objectStore(store).get(id);
+          req.onsuccess = () => req.result && t.objectStore(store).put({ ...req.result, exportedAt: at });
+        };
+        obsIds.forEach((id) => mark("observations", id));
+        sortieIds.forEach((id) => mark("sorties", id));
+        t.oncomplete = () => resolve();
+        t.onerror = () => reject(t.error);
+        t.onabort = () => reject(t.error);
+      });
+    },
     getPhoto: (id) => tx("photos", "readonly", (s) => s.get(id)),
     putPhoto: (id, blob) => tx("photos", "readwrite", (s) => s.put(blob, id)),
     deletePhoto: (id) => tx("photos", "readwrite", (s) => s.delete(id)),

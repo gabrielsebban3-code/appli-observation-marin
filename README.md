@@ -28,6 +28,8 @@ C'est un **outil de collecte**, pas d'analyse.
   localement ; à l'export, zone approximative (1, 5 ou 10 km, 5 km par défaut).
 - **Export** CSV (colonnes Darwin Core, le standard de la biodiversité) ou
   CSV + photos en .zip.
+  L'appli compte les fiches pas encore exportées (ou modifiées depuis le
+  dernier export) et l'affiche sur la liste des fiches et dans les Réglages.
 - **Hors ligne** : marche sans réseau une fois ouverte une première fois.
 
 Hors v1 : comptes, carte, classement, partage social, IA.

@@ -1,6 +1,6 @@
 /* Interface de l'appli. Aucune bibliothèque externe, aucun outil de compilation. */
 (() => {
-  const APP_VERSION = "1.4.0";
+  const APP_VERSION = "1.5.0";
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -341,9 +341,26 @@
     show("list");
   });
 
+  // ---------- Suivi de l'export ----------
+  // Une fiche est « à exporter » si elle n'a jamais été exportée, ou si elle a
+  // été modifiée depuis. C'est le seul moyen pour qu'elle arrive aux chercheurs.
+  function isPendingExport(o) {
+    return !o.exportedAt || (o.updatedAt && o.updatedAt > o.exportedAt);
+  }
+  function pendingText(n) {
+    return n === 1 ? "1 fiche pas encore exportée" : `${n} fiches pas encore exportées`;
+  }
+  function dayLabel(iso) {
+    const d = new Date(iso);
+    return isNaN(d) ? "" : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  }
+
   // ---------- Liste ----------
   async function renderList() {
     const obs = (await DB.allObservations()).sort((a, b) => (b.datetime || "").localeCompare(a.datetime || ""));
+    const pending = obs.filter(isPendingExport).length;
+    $("#export-pending").hidden = pending === 0;
+    $("#export-pending-txt").textContent = `${pendingText(pending)}. ${pending === 1 ? "Elle ne quitte ce téléphone que si vous l'exportez." : "Elles ne quittent ce téléphone que si vous les exportez."}`;
     const c = Scoring.carnet(obs);
     $("#stat-fiches").textContent = obs.length;
     $("#stat-especes").textContent = Object.keys(c.perSpecies).length;
@@ -873,6 +890,8 @@
       dureePecheMin: state.editing?.dureePecheMin ?? null,
       nombreEngins: state.editing?.nombreEngins ?? null,
       sortieId: state.editing?.sortieId || null,
+      // Date du dernier export (une fiche modifiée depuis repasse « à exporter »).
+      exportedAt: state.editing?.exportedAt || null,
     };
 
     if (!obs.sortieId) obs.sortieId = await attachToSortie(obs);
@@ -1101,7 +1120,12 @@
     $("#settings-precision").value = String(state.precision);
     const obs = await DB.allObservations();
     const photos = obs.filter((o) => o.hasPhoto).length;
-    $("#export-summary").textContent = `${obs.length} fiche${obs.length > 1 ? "s" : ""}, dont ${photos} avec photo.`;
+    const pending = obs.filter(isPendingExport).length;
+    const last = await DB.getSetting("lastExportAt");
+    $("#export-summary").textContent =
+      `${obs.length} fiche${obs.length > 1 ? "s" : ""}, dont ${photos} avec photo. ` +
+      (obs.length ? (pending ? `${pendingText(pending)}.` : "Toutes ont été exportées.") : "") +
+      (last ? ` Dernier export : ${dayLabel(last)}.` : obs.length ? " Aucun export pour l'instant." : "");
     $("#species-total").textContent = SPECIES.length;
     $("#app-version").textContent = APP_VERSION;
   }
@@ -1131,7 +1155,21 @@
     const sorties = await DB.allSorties();
     if (!obs.length && !sorties.length) return toast("Aucune fiche à exporter.");
     await Exporter.exportCSV(obs, { ...exportOptions(), sorties });
+    await markAllExported(obs, sorties);
   });
+
+  // Après un export : chaque fiche et sortie reçoit la date de l'export.
+  async function markAllExported(obs, sorties) {
+    const at = new Date().toISOString();
+    try {
+      await DB.markExported(obs.map((o) => o.id), sorties.map((s) => s.id), at);
+      await DB.setSetting("lastExportAt", at);
+      toast(`Fichier créé avec ${obs.length} fiche${obs.length > 1 ? "s" : ""}. Envoyez-le au laboratoire ou à l'association de votre choix.`, 5000);
+    } catch (e) {
+      /* le fichier est créé ; seul le compteur ne sera pas à jour */
+    }
+    renderSettings();
+  }
 
   // Photos de référence : rangées dans le même cache que celui du service
   // worker, pour être visibles en mer. Lancé tout seul à l'ouverture si le
@@ -1186,6 +1224,7 @@
     if (!obs.length && !sorties.length) return toast("Aucune fiche à exporter.");
     toast("Préparation du fichier…");
     await Exporter.exportZip(obs, { ...exportOptions(), sorties });
+    await markAllExported(obs, sorties);
   });
 
   $("#btn-wipe").addEventListener("click", async () => {
