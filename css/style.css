@@ -657,8 +657,8 @@ h2.filet { display: inline-block; padding: 0 2px 4px; border-bottom: 3px double 
 .margin-note .sign { margin: 2px 0 0; text-align: right; font-size: 1.1rem; color: var(--navy); }
 
 /* Carnet : tampon rond terre cuite, étiquettes de spécimen avec ficelle */
-.carnet-head { display: flex; align-items: center; gap: 14px; margin: 6px 0 10px; }
-.carnet-head .carnet-sum { margin: 0; }
+.home .carnet-head { display: flex; align-items: center; gap: 14px; margin: 6px 0 10px; text-align: left; }
+.home .carnet-head .carnet-sum { margin: 0; }
 .stamp {
   flex: none; display: grid; place-content: center; text-align: center; width: 74px; height: 74px;
   border: 2px solid var(--save); border-radius: 50%; color: var(--save);
@@ -750,3 +750,34 @@ h2.filet { display: inline-block; padding: 0 2px 4px; border-bottom: 3px double 
 @media (max-width: 360px) { .topbar h1 { font-size: 1.18rem; } }
 .toast { font-size: .95rem; line-height: 1.35; cursor: pointer; }
 .toast .mascot { width: 38px; }
+/* Signes propres à chaque espèce sur les dessins */
+.drawing .marks .mk { fill: currentColor; stroke: none; opacity: .82; }
+.drawing .marks .mkl { fill: none; stroke: currentColor; stroke-width: 1.8; }
+.drawing .marks .b { fill: var(--fill, none); }
+.drawing.todo .marks { opacity: .55; }
+
+/* ---------- Tour 2 : carnet ---------- */
+/* Page de garde : le tampon est le seul élément fort de l'écran */
+.carnet-cover { display: flex; align-items: center; gap: 18px; padding: 10px 0 14px; border-bottom: 3px double var(--rule); }
+.carnet-cover .stat { font-family: var(--serif); font-size: 1.25rem; color: var(--navy); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.carnet-cover .cover-pts { margin-top: 4px; color: var(--muted); }
+.carnet-cover .stat-sm { font-family: var(--serif); font-size: 1.2rem; font-weight: 700; color: var(--navy); font-variant-numeric: tabular-nums; }
+.stamp-lg { width: 88px; height: 88px; }
+.stamp-lg b { font-size: 2rem; }
+.rules summary { min-height: 48px; }
+/* Chaque groupe a sa teinte pâle (fond du dessin seulement : le texte reste sur papier) */
+.carnet-group { --tint: var(--sea-soft); }
+.carnet-group[data-group="crabe"], .carnet-group[data-group="langouste_homard"], .carnet-group[data-group="crevette"] { --tint: #f3e1d6; }
+.carnet-group[data-group="cephalopode"] { --tint: #e6e3ef; }
+.carnet-group[data-group="autre"] { --tint: #e4ecdf; }
+.group-title { font-family: var(--serif); }
+.carnet-card.found .art { --fill: var(--tint); background: color-mix(in srgb, var(--tint) 45%, var(--sheet)); }
+.carnet-card.found .sp-name { display: inline-block; position: relative; padding: 1px 6px 1px 17px; margin-bottom: 3px; border: 1px solid var(--navy); background: var(--sheet); transform: rotate(-1.5deg); }
+.carnet-card.found .sp-name::before { content: ""; position: absolute; left: 5px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border: 1px solid var(--navy); border-radius: 50%; }
+.carnet-card.found:nth-child(even) .sp-name { transform: rotate(1deg); }
+.carnet-card.found .latin { font-family: var(--serif); font-style: italic; }
+.todo-head { font-family: var(--hand); font-size: 1.15rem; color: var(--muted); }
+/* Page qui tourne à l'ouverture du carnet : 260 ms, rien si « réduire les animations » */
+@keyframes page-in { from { opacity: 0; transform: perspective(900px) rotateY(-6deg) translateX(10px); transform-origin: left center; } to { opacity: 1; transform: none; } }
+#view-carnet:not([hidden]) #carnet-groups { animation: page-in 260ms ease-out both; }
+@media (prefers-reduced-motion: reduce) { #view-carnet:not([hidden]) #carnet-groups { animation: none; } }

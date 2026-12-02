@@ -115,16 +115,121 @@ const Drawings = (() => {
       <path d="M40 44 L30 52 M46 48 L40 58 M52 50 L50 59"/>`,
   };
 
-  function svg(key, cls = "") {
-    return `<svg class="drawing ${cls}" viewBox="0 0 120 60" aria-hidden="true">${P[key] || P.autre}</svg>`;
+
+  /*
+   * Signes distinctifs propres à une espèce, posés sur la silhouette de sa
+   * forme (même repère 120 × 60). Ce sont des repères visuels de dessin
+   * (bandes, taches, barbillons…), pas des critères d'identification validés.
+   * .mk = aplat d'encre, .mkl = trait, .fine = trait fin.
+   */
+  const MARKS = {
+    // Daurade royale : bandeau entre les yeux, tache sur l'opercule
+    "sparus-aurata": `<path class="mkl" d="M27 16 Q31 22 29 29" stroke-width="3.2"/><ellipse class="mk" cx="40" cy="22" rx="3" ry="2.2"/>`,
+    // Sar commun : selle noire sur le pédoncule de la queue
+    "diplodus-sargus": `<path class="mk" d="M84 21 C88 22 90 24 91 27 L91 35 C90 38 88 40 84 41 C86 34 86 28 84 21 Z"/>`,
+    // Sar à tête noire : bande sur la nuque et selle sur le pédoncule
+    "diplodus-vulgaris": `<path class="mk" d="M36 11 C40 10 44 10 46 11 C44 18 44 26 42 32 C40 30 38 30 36 30 C37 24 37 17 36 11 Z"/><path class="mk" d="M84 21 C88 22 90 24 91 27 L91 35 C90 38 88 40 84 41 C86 34 86 28 84 21 Z"/>`,
+    // Sar à museau pointu : museau allongé, barres verticales serrées
+    "diplodus-puntazzo": `<path class="mkl" d="M12 32 L5 31 L12 29"/><path class="mkl" d="M44 12 L44 49 M54 11 L54 51 M64 12 L64 50 M74 15 L74 47 M83 20 L83 42" stroke-width="2.6"/>`,
+    // Oblade : tache noire cerclée de clair sur le pédoncule
+    "oblada-melanurus": `<circle class="fine" cx="87" cy="31" r="7"/><circle class="mk" cx="87" cy="31" r="4"/>`,
+    // Saupe : lignes dorées longitudinales
+    "sarpa-salpa": `<path class="mkl" d="M24 22 Q55 16 86 26 M20 28 Q55 24 88 30 M20 34 Q55 32 88 34 M24 40 Q55 40 86 37 M30 45 Q55 47 82 41"/>`,
+    // Marbré : nombreuses barres verticales fines
+    "lithognathus-mormyrus": `<path class="mkl" d="M40 13 L40 47 M47 11 L47 50 M54 10 L54 51 M61 10 L61 51 M68 12 L68 50 M75 15 L75 47 M82 19 L82 43"/>`,
+    // Griset : lignes longitudinales irrégulières
+    "spondyliosoma-cantharus": `<path class="mkl" d="M26 22 Q40 19 52 21 M56 21 Q72 22 86 26 M22 30 Q40 28 60 29 M64 29 Q78 30 88 31 M26 38 Q44 39 66 37 M70 37 Q80 36 86 35" stroke-dasharray="7 3"/>`,
+    // Pageot : ligne latérale bien marquée
+    "pagellus-erythrinus": `<path class="mkl" d="M34 20 Q60 16 88 27" stroke-width="2.4"/>`,
+    // Denti : grosse tête, dents en avant
+    "dentex-dentex": `<path class="mkl" d="M13 34 L17 33 L15 37 L19 35"/><path class="fine" d="M30 14 Q34 24 31 34"/>`,
+    // Castagnole : petite, queue très fourchue
+    "chromis-chromis": `<path class="mkl" d="M100 18 L112 10 M100 46 L112 54"/>`,
+    // Corb : nageoires bordées de noir
+    "sciaena-umbra": `<path class="mkl" d="M60 49 L70 54 L80 42" stroke-width="3.4"/><path class="mkl" d="M104 16 L108 16 M104 48 L108 48" stroke-width="3.4"/>`,
+    // Loup (bar) : tache sombre sur l'opercule
+    "dicentrarchus-labrax": `<ellipse class="mk" cx="31" cy="27" rx="2.6" ry="3.4"/>`,
+    // Bogue : bandes longitudinales sur le flanc
+    "boops-boops": `<path class="mkl" d="M30 33 Q58 33 84 31 M32 37 Q58 38 80 35"/>`,
+    // Maquereau : rayures ondulées sur le dos
+    "scomber-scombrus": `<path class="mkl" d="M36 20 Q40 24 37 28 M44 19 Q49 23 45 28 M52 19 Q57 23 53 28 M60 20 Q65 23 61 28 M68 21 Q73 24 69 28 M76 23 Q80 25 77 28"/>`,
+    // Bonite à dos rayé : rayures obliques sur le dos
+    "sarda-sarda": `<path class="mkl" d="M34 27 L44 18 M42 27 L52 17 M50 27 L60 17 M58 27 L68 18 M66 28 L76 20 M74 28 L82 23"/>`,
+    // Chinchard : ligne latérale en écailles (scutelles)
+    "trachurus-trachurus": `<path class="mkl" d="M30 26 Q50 22 58 28 L62 26 L66 30 L70 28 L74 31 L78 29 L82 31 L86 30"/>`,
+    // Mulet cabot : bandes grises longitudinales, tête large
+    "mugil-cephalus": `<path class="mkl" d="M32 22 Q58 19 84 25 M30 27 Q58 25 86 29 M30 32 Q58 31 86 32"/><path class="mk" d="M10 30 C12 26 16 25 18 26 L18 34 C16 35 12 34 10 30 Z"/>`,
+    // Sériole : bande sombre de l'œil vers la queue
+    "seriola-dumerili": `<path class="mkl" d="M18 23 Q50 20 88 28" stroke-width="3"/>`,
+    // Barracuda : mâchoire avancée
+    "sphyraena-viridensis": `<path class="mkl" d="M10 30 L2 31 L10 33 M14 33 L6 33"/><path class="mkl" d="M38 22 L38 38 M48 21 L48 39 M58 21 L58 39 M68 23 L68 37"/>`,
+    // Sardine : rangée de taches sombres derrière l'opercule
+    "sardina-pilchardus": `<circle class="mk" cx="38" cy="25" r="1.8"/><circle class="mk" cx="45" cy="24.5" r="1.8"/><circle class="mk" cx="52" cy="24.5" r="1.8"/><circle class="mk" cx="59" cy="25" r="1.8"/>`,
+    // Anchois : large bande argentée sur le flanc, museau pointu
+    "engraulis-encrasicolus": `<path class="mkl" d="M28 30 Q58 29 86 30" stroke-width="4" stroke-opacity=".55"/><path class="mkl" d="M10 30 L4 28"/>`,
+    // Mendole : tache sombre au milieu du flanc
+    "spicara-maena": `<rect class="mk" x="46" y="23" width="9" height="6" rx="1.5"/>`,
+    // Rouget de roche : barbillons sous le menton, bande sur le flanc
+    "mullus-surmuletus": `<path class="mkl" d="M14 41 Q12 48 16 52 M18 42 Q18 49 22 52"/><path class="mkl" d="M34 34 Q60 34 92 36" stroke-dasharray="6 3"/>`,
+    // Serran écriture : gribouillis sur la tête, barres sur le flanc
+    "serranus-scriba": `<path class="mkl" d="M14 30 q3 -3 6 0 t6 0 M16 35 q3 -3 6 0 t6 0 M24 19 q3 2 5 -1"/><path class="mkl" d="M48 22 L48 46 M58 23 L58 46 M68 24 L68 44 M78 27 L78 42"/>`,
+    // Serran chèvre : bandes horizontales et verticales
+    "serranus-cabrilla": `<path class="mkl" d="M40 30 Q66 32 92 36 M40 38 Q66 40 90 40"/><path class="fine" d="M52 22 L52 46 M64 23 L64 46 M76 26 L76 43"/>`,
+    // Mérou brun : grandes taches claires cernées
+    "epinephelus-marginatus": `<ellipse class="fine" cx="48" cy="30" rx="5" ry="4"/><ellipse class="fine" cx="62" cy="38" rx="5" ry="4"/><ellipse class="fine" cx="64" cy="27" rx="4" ry="3.4"/><ellipse class="fine" cx="78" cy="34" rx="4.5" ry="3.6"/><ellipse class="fine" cx="46" cy="42" rx="4" ry="3"/>`,
+    // Rascasse brune : lambeaux de peau au-dessus des yeux, peau marbrée
+    "scorpaena-porcus": `<path class="mkl" d="M26 19 L24 12 L28 15 L29 10 L31 18"/><circle class="mk" cx="50" cy="32" r="2"/><circle class="mk" cx="62" cy="40" r="2.4"/><circle class="mk" cx="72" cy="32" r="1.8"/><circle class="mk" cx="56" cy="44" r="1.6"/>`,
+    // Chapon : lambeaux de peau sous le menton, peau marbrée
+    "scorpaena-scrofa": `<path class="mkl" d="M14 42 L12 48 L16 45 L17 50 L20 44"/><circle class="mk" cx="50" cy="32" r="2.4"/><circle class="mk" cx="64" cy="38" r="2.8"/><circle class="mk" cx="76" cy="31" r="2"/><circle class="mk" cx="56" cy="44" r="1.8"/>`,
+    // Rascasse volante : longs rayons de nageoires, rayures
+    "pterois-miles": `<path class="mkl" d="M36 18 L30 2 M44 19 L42 1 M52 20 L54 2 M60 21 L66 4 M68 23 L78 8"/><path class="mkl" d="M36 40 C34 50 30 56 24 59 M40 42 C40 52 38 57 34 60"/><path class="fine" d="M44 22 L44 47 M52 22 L52 48 M60 23 L60 47 M68 25 L68 45 M76 28 L76 43"/>`,
+    // Grande vive : lignes obliques sur le flanc, épine sur l'opercule
+    "trachinus-draco": `<path class="mkl" d="M44 44 L52 24 M54 44 L62 26 M64 44 L72 28 M74 42 L80 30"/><path class="mkl" d="M24 30 L14 33"/>`,
+    // Crénilabre paon : lignes pointillées sur le flanc
+    "symphodus-tinca": `<path class="mkl" d="M26 27 Q56 25 90 28 M26 33 Q56 33 90 32 M30 37 Q56 38 86 35" stroke-dasharray="2 4"/>`,
+    // Girelle : bande en zigzag le long du flanc
+    "coris-julis": `<path class="mkl" d="M26 30 L34 27 L40 32 L48 27 L54 32 L62 27 L68 32 L76 28 L84 31" stroke-width="2.6"/>`,
+    // Girelle paon : barre verticale derrière la tête, flanc tacheté
+    "thalassoma-pavo": `<path class="mk" d="M34 23 C37 23 39 23 40 24 L40 38 C39 39 37 39 34 39 Z"/><path class="fine" d="M50 26 L50 36 M58 26 L58 36 M66 26 L66 36 M74 26 L74 35"/>`,
+    // Merle : nageoires frangées
+    "labrus-merula": `<path class="fine" d="M34 22 L34 18 M44 21 L44 17 M54 21 L54 17 M64 22 L64 18 M74 23 L74 19"/>`,
+    // Murène : peau constellée de taches
+    "muraena-helena": `<circle class="mk" cx="26" cy="31" r="1.6"/><circle class="mk" cx="36" cy="33" r="1.8"/><circle class="mk" cx="48" cy="34" r="1.6"/><circle class="mk" cx="58" cy="28" r="1.8"/><circle class="mk" cx="68" cy="25" r="1.6"/><circle class="mk" cx="80" cy="28" r="1.8"/><circle class="mk" cx="90" cy="33" r="1.6"/><circle class="mk" cx="100" cy="37" r="1.6"/>`,
+    // Congre : nageoire dorsale continue bordée de noir
+    "conger-conger": `<path class="mkl" d="M28 25 C40 28 52 30 60 26 C70 20 82 20 94 25 C100 28 106 33 112 34" stroke-width="2.4"/>`,
+    // Crabe bleu : longue épine de chaque côté de la carapace, pattes en palettes
+    "callinectes-sapidus": `<path class="mkl" d="M30 32 L18 30 M90 32 L102 30"/><ellipse class="mk" cx="103" cy="53" rx="4" ry="2.4"/><ellipse class="mk" cx="17" cy="53" rx="4" ry="2.4"/>`,
+    // Crabe nageur bleu tacheté : taches claires sur la carapace
+    "portunus-segnis": `<path class="mkl" d="M30 32 L19 30 M90 32 L101 30"/><circle class="fine" cx="50" cy="28" r="3"/><circle class="fine" cx="64" cy="26" r="3"/><circle class="fine" cx="72" cy="35" r="3"/><circle class="fine" cx="54" cy="38" r="2.6"/>`,
+    // Araignée de mer : carapace épineuse
+    "maja-squinado": `<path class="mkl" d="M40 22 L38 17 M50 18 L49 13 M60 17 L60 12 M70 18 L71 13 M80 22 L82 17 M86 28 L91 25 M34 28 L29 25"/><circle class="mk" cx="52" cy="30" r="1.6"/><circle class="mk" cx="66" cy="30" r="1.6"/><circle class="mk" cx="59" cy="38" r="1.6"/>`,
+    // Crabe verruqueux : carapace couverte de verrues
+    "eriphia-verrucosa": `<circle class="mk" cx="44" cy="28" r="1.5"/><circle class="mk" cx="52" cy="24" r="1.5"/><circle class="mk" cx="60" cy="22" r="1.5"/><circle class="mk" cx="68" cy="24" r="1.5"/><circle class="mk" cx="76" cy="28" r="1.5"/><circle class="mk" cx="50" cy="34" r="1.5"/><circle class="mk" cx="70" cy="34" r="1.5"/>`,
+    // Crabe marbré : marbrures sur la carapace
+    "pachygrapsus-marmoratus": `<path class="fine" d="M40 26 q6 4 12 0 t12 0 t12 0 M40 34 q6 4 12 0 t12 0 t12 0"/>`,
+    // Étrille : dernières pattes en palettes
+    "necora-puber": `<ellipse class="mk" cx="103" cy="53" rx="4" ry="2.4"/><ellipse class="mk" cx="17" cy="53" rx="4" ry="2.4"/><path class="mkl" d="M44 18 L46 21 L48 18 L50 21 L52 18"/>`,
+    // Homard : grosses pinces en avant
+    "homarus-gammarus": `<path class="b" d="M16 22 C8 20 2 14 4 8 C8 6 14 10 16 14 C18 10 22 8 24 12 C22 16 20 20 16 22 Z"/><path class="b" d="M18 36 C10 40 4 48 8 52 C12 54 16 48 18 46 C20 50 24 50 26 46 C24 42 22 38 18 36 Z"/>`,
+    // Langoustine : pinces longues et fines
+    "nephrops-norvegicus": `<path class="mkl" d="M18 24 L6 18 L2 12 M6 18 L8 12"/><path class="mkl" d="M18 34 L6 42 L2 48 M6 42 L8 48"/>`,
+    // Grande cigale : plaques aplaties à l'avant au lieu de longues antennes
+    "scyllarides-latus": `<path class="b" d="M14 22 C8 20 4 22 4 26 C4 30 8 32 14 30 Z"/><path class="b" d="M14 32 C8 32 4 34 4 38 C6 42 10 42 14 38 Z"/>`,
+    "scyllarus-arctus": `<path class="b" d="M14 22 C9 21 6 23 6 26 C6 29 9 30 14 29 Z"/><path class="b" d="M14 32 C9 32 6 34 6 37 C7 40 10 40 14 37 Z"/>`,
+    // Squille : bandes sur la queue
+  };
+
+  function svg(key, cls = "", extra = "") {
+    return `<svg class="drawing ${cls}" viewBox="0 0 120 60" aria-hidden="true">${P[key] || P.autre}${extra ? `<g class="marks">${extra}</g>` : ""}</svg>`;
   }
 
   // Silhouette d'une espèce : forme du poisson, sinon dessin du groupe.
   function forSpecies(sp, cls) {
     if (!sp) return svg("autre", cls);
     if (sp.id === "fistularia-commersonii") return svg("flute", cls);
-    if (sp.group === "poisson" || sp.group === "cephalopode") return svg(sp.shape || forGroupKey(sp.group), cls);
-    return forGroup(sp.group, cls);
+    const marks = MARKS[sp.id] || "";
+    if (sp.group === "poisson" || sp.group === "cephalopode") return svg(sp.shape || forGroupKey(sp.group), cls, marks);
+    return svg(forGroupKey(sp.group), cls, marks);
   }
 
   function forGroupKey(groupId) {
@@ -142,5 +247,5 @@ const Drawings = (() => {
     return svg(shapeId, cls);
   }
 
-  return { forSpecies, forGroup, forShape };
+  return { forSpecies, forGroup, forShape, hasOwn: (sp) => !!(sp && MARKS[sp.id]) };
 })();

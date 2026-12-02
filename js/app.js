@@ -1290,7 +1290,8 @@
   async function renderCarnet() {
     const c = Scoring.carnet(await DB.allObservations());
     const found = Object.keys(c.perSpecies).length;
-    $("#carnet-count").textContent = `${found} / ${SPECIES.length}`;
+    $("#carnet-count").textContent = `sur ${SPECIES.length} espèces`;
+    $("#carnet-stamp-n").textContent = found;
     $("#carnet-points").textContent = c.total;
     updateLevel(c.total);
     renderRules();
@@ -1326,7 +1327,7 @@
             `<li class="todo-row">${Drawings.forSpecies(sp, "todo")}<span class="todo-txt"><span class="sp-name">${esc(sp.fr)}</span><span class="latin">${esc(sp.sci)}</span></span><span class="num tiny">N° ${num(sp)}</span></li>`
         )
         .join("");
-      return `<section class="carnet-group">
+      return `<section class="carnet-group" data-group="${g.id}">
           <h3 class="group-title">${Drawings.forGroup(g.id, "mini")} ${esc(g.label)} <span class="count num">${found.length} / ${list.length}</span></h3>
           <span class="bar"><span style="width:${Math.round((found.length / list.length) * 100)}%"></span></span>
           ${cards ? `<div class="carnet-grid">${cards}</div>` : ""}
