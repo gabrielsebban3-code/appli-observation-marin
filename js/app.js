@@ -148,6 +148,9 @@
     (e) => {
       const img = e.target;
       if (!(img instanceof HTMLImageElement) || !img.dataset.sp) return;
+      // Sur la planche, pas de second dessin : on retire simplement la photo.
+      const fig = img.closest(".plate-photo");
+      if (fig) return fig.remove();
       const box = img.parentElement;
       box.classList.add("is-drawing");
       box.innerHTML = Drawings.forSpecies(SPECIES_BY_ID[img.dataset.sp]);
@@ -1308,7 +1311,7 @@
         .map((sp) => {
           const e = c.perSpecies[sp.id];
           const m = Scoring.medal(sp.id, e);
-          return `<div class="carnet-card found ${m.id === "or" ? "gold" : ""} ${sp.protected ? "is-protected" : ""}" title="${esc(m.label)}">
+          return `<div class="carnet-card found ${m.id === "or" ? "gold" : ""} ${sp.protected ? "is-protected" : ""}" title="${esc(m.label)}" role="button" tabindex="0" data-plate="${sp.id}" aria-label="Planche : ${esc(sp.fr)}">
               <div class="art">${Drawings.forSpecies(sp)}</div>
               <span class="num">N° ${num(sp)}</span>
               <span class="medal">${MEDAL_ICON[m.id]}</span>
@@ -1324,7 +1327,7 @@
       const rows = todo
         .map(
           (sp) =>
-            `<li class="todo-row">${Drawings.forSpecies(sp, "todo")}<span class="todo-txt"><span class="sp-name">${esc(sp.fr)}</span><span class="latin">${esc(sp.sci)}</span></span><span class="num tiny">N° ${num(sp)}</span></li>`
+            `<li class="todo-row" role="button" tabindex="0" data-plate="${sp.id}">${Drawings.forSpecies(sp, "todo")}<span class="todo-txt"><span class="sp-name">${esc(sp.fr)}</span><span class="latin">${esc(sp.sci)}</span></span><span class="num tiny">N° ${num(sp)}</span></li>`
         )
         .join("");
       return `<section class="carnet-group" data-group="${g.id}">
@@ -1335,6 +1338,73 @@
         </section>`;
     }).join("");
   }
+
+  // ---------- Planche d'une espèce (lecture seule) ----------
+  // Tout vient de la liste d'espèces et des fiches de l'utilisateur : aucune taille
+  // d'espèce inventée. La règle graduée ne montre que SA plus grande mesure.
+  function rulerSvg(maxCm) {
+    const top = Math.max(10, Math.ceil(maxCm / 10) * 10);
+    const W = 280, x0 = 8, x1 = W - 8, k = (x1 - x0) / top;
+    let ticks = "";
+    for (let c = 0; c <= top; c++) {
+      const x = (x0 + c * k).toFixed(1);
+      const h = c % 10 === 0 ? 12 : c % 5 === 0 ? 8 : 4;
+      if (top > 60 && c % 5) continue;
+      ticks += `<line x1="${x}" y1="22" x2="${x}" y2="${22 - h}"/>`;
+      if (c % 10 === 0) ticks += `<text x="${x}" y="36">${c}</text>`;
+    }
+    const xm = (x0 + maxCm * k).toFixed(1);
+    return `<svg class="ruler" viewBox="0 0 ${W} 40" aria-hidden="true"><rect x="2" y="2" width="${W - 4}" height="22" rx="1"/>${ticks}<path class="mark" d="M${xm} 0 L${xm} 24"/></svg>`;
+  }
+
+  async function openPlate(id) {
+    const sp = SPECIES_BY_ID[id];
+    if (!sp) return;
+    const obs = (await DB.allObservations()).filter((o) => o.speciesId === id);
+    const e = Scoring.carnet(obs).perSpecies[id];
+    const m = e ? Scoring.medal(id, e) : null;
+    const num = String(SPECIES.indexOf(sp) + 1).padStart(3, "0");
+    const lengths = obs.map((o) => o.longueurCm).filter((x) => typeof x === "number" && x > 0);
+    const maxL = lengths.length ? Math.max(...lengths) : null;
+    const first = obs.map((o) => o.datetime || o.createdAt).filter(Boolean).sort()[0];
+    const ph = typeof PHOTOS !== "undefined" && PHOTOS[sp.id];
+    const el = $("#plate");
+    el.innerHTML = `
+      <div class="plate" role="dialog" aria-modal="true" aria-label="Planche : ${esc(sp.fr)}">
+        <p class="plate-num">Planche N° ${num}</p>
+        <div class="plate-art ${e ? "" : "is-todo"}">${Drawings.forSpecies(sp, e ? "" : "todo")}</div>
+        <h2 class="plate-name"><span class="label">${esc(sp.fr)}</span></h2>
+        <p class="latin plate-latin">${esc(sp.sci)}</p>
+        ${speciesBadges(sp) ? `<div class="tags">${speciesBadges(sp)}</div>` : ""}
+        ${sp.hint ? `<p class="plate-hint"><span class="hand">À reconnaître :</span> ${esc(sp.hint)}</p>` : ""}
+        ${maxL ? `<figure class="plate-ruler">${rulerSvg(maxL)}<figcaption>Ta plus grande mesure : <b>${String(maxL).replace(".", ",")} cm</b></figcaption></figure>` : ""}
+        ${ph ? `<figure class="plate-photo"><span class="corners">${refPhoto(sp)}</span><figcaption>Photo de référence. ${photoCredit(sp)}</figcaption></figure>` : ""}
+        <p class="plate-stats">${e ? `${e.count} fiche${e.count > 1 ? "s" : ""} · ${esc(m.label)}${first ? ` · notée pour la 1re fois le ${esc(dayLabel(first))}` : ""}` : "Pas encore dans ton carnet."}</p>
+        <button type="button" class="btn plate-close">Fermer</button>
+      </div>`;
+    el.hidden = false;
+    document.body.classList.add("no-scroll");
+    $(".plate-close", el).focus();
+  }
+  function closePlate() {
+    const el = $("#plate");
+    if (el.hidden) return;
+    el.hidden = true;
+    el.innerHTML = "";
+    document.body.classList.remove("no-scroll");
+  }
+  $("#carnet-groups").addEventListener("click", (e) => {
+    const c = e.target.closest("[data-plate]");
+    if (c) openPlate(c.dataset.plate);
+  });
+  $("#carnet-groups").addEventListener("keydown", (e) => {
+    const c = e.target.closest("[data-plate]");
+    if (c && (e.key === "Enter" || e.key === " ")) (e.preventDefault(), openPlate(c.dataset.plate));
+  });
+  $("#plate").addEventListener("click", (e) => {
+    if (e.target.id === "plate" || e.target.closest(".plate-close")) closePlate();
+  });
+  document.addEventListener("keydown", (e) => e.key === "Escape" && closePlate());
 
   // ---------- Réglages ----------
   async function renderSettings() {

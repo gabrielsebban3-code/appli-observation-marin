@@ -5,6 +5,7 @@
  * Vérifie, sur un petit écran (320×568) et un écran moyen (390×844) :
  *  - aucune erreur JavaScript ;
  *  - une fiche complète se saisit et s'enregistre (nombre de touchers compté) ;
+ *  - la planche de l'espèce s'ouvre, se lit et se ferme ;
  *  - l'appli s'ouvre hors réseau une fois installée (service worker) ;
  *  - zones tactiles visibles d'au moins 48 px ;
  *  - contraste du texte d'au moins 4,5:1 (sur la couleur de fond réelle) ;
@@ -155,6 +156,18 @@ function auditInPage() {
     check(`[${size.name}] saisie complète d'une fiche`, count === 1, `${taps} touchers + quelques lettres, ${Date.now() - t0} ms en automatique`);
     // Célébration éventuelle : on la ferme d'un toucher.
     if (await page.$("#celebrate:not([hidden])")) await page.click("#celebrate");
+    // Planche de l'espèce notée : ouverture, contrôles, fermeture.
+    await page.click('#tabbar [data-go="carnet"]');
+    await page.waitForTimeout(350);
+    await page.click(".carnet-card.found");
+    await page.waitForTimeout(400);
+    {
+      const a = await page.evaluate(auditInPage);
+      check(`[${size.name}] planche : zones tactiles ≥ 48 px`, a.small.length === 0, a.small.slice(0, 4).join(" ; "));
+      check(`[${size.name}] planche : contraste ≥ 4,5:1`, a.low.length === 0, a.low.slice(0, 4).join(" ; "));
+      await page.click(".plate-close");
+      check(`[${size.name}] planche : se ferme`, await page.evaluate(() => document.querySelector("#plate").hidden));
+    }
     check(`[${size.name}] aucune erreur JavaScript`, errors.length === 0, errors.slice(0, 3).join(" | "));
 
     if (OUT) {

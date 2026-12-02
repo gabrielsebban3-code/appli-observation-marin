@@ -781,3 +781,44 @@ h2.filet { display: inline-block; padding: 0 2px 4px; border-bottom: 3px double 
 @keyframes page-in { from { opacity: 0; transform: perspective(900px) rotateY(-6deg) translateX(10px); transform-origin: left center; } to { opacity: 1; transform: none; } }
 #view-carnet:not([hidden]) #carnet-groups { animation: page-in 260ms ease-out both; }
 @media (prefers-reduced-motion: reduce) { #view-carnet:not([hidden]) #carnet-groups { animation: none; } }
+
+/* ---------- Tour 3 : planche d'une espèce ---------- */
+body.no-scroll { overflow: hidden; }
+.plate-wrap { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 12px; background: rgba(23, 38, 46, .55); overflow-y: auto; }
+.plate {
+  position: relative; width: min(100%, 420px); max-height: calc(100dvh - 24px); overflow-y: auto;
+  padding: 16px 16px 14px; background: var(--sheet); border: 1px solid var(--navy); border-radius: var(--radius);
+  box-shadow: inset 0 0 0 4px var(--sheet), inset 0 0 0 5px var(--rule);
+  animation: plate-in 240ms ease-out both;
+}
+@keyframes plate-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.plate-num { margin: 0; font-family: var(--serif); font-style: italic; font-size: .9rem; color: var(--muted); text-align: center; letter-spacing: .04em; }
+/* Le seul élément fort : le grand dessin de l'espèce */
+.plate-art { display: grid; place-items: center; margin: 4px 0 6px; color: var(--navy); --fill: var(--sea-soft); }
+.plate-art .drawing { width: min(78%, 280px); height: auto; aspect-ratio: 2 / 1; }
+.plate-art.is-todo { color: #8a908c; --fill: transparent; }
+.plate-art.is-todo .drawing { stroke-dasharray: 3 3; }
+.plate-name { margin: 0; text-align: center; font-size: 1.15rem; }
+.plate-name .label { display: inline-block; font-size: 1.1rem; font-weight: 700; padding: 3px 10px 3px 18px; transform: rotate(-1.5deg); }
+.plate-name .label::before { left: 6px; }
+.plate-latin { margin: 6px 0 0; text-align: center; font-family: var(--serif); font-style: italic; color: var(--muted); }
+.plate .tags { text-align: center; margin-top: 6px; }
+.plate-hint { margin: 12px 0 0; line-height: 1.4; }
+.plate-hint .hand { font-size: 1.15rem; color: var(--navy); }
+.plate-ruler { margin: 12px 0 0; }
+.ruler { width: 100%; height: auto; display: block; }
+.ruler rect { fill: #f1e6cf; stroke: var(--muted); stroke-width: 1; }
+.ruler line { stroke: var(--ink); stroke-width: 1; }
+.ruler text { font: 9px var(--sans); fill: var(--ink); text-anchor: middle; }
+.ruler .mark { stroke: var(--save); stroke-width: 2.5; }
+.plate-ruler figcaption, .plate-photo figcaption { font-size: .9rem; color: var(--muted); margin-top: 2px; }
+.plate-photo { margin: 14px 0 0; }
+/* Coins photo d'album, posés aux quatre angles */
+.corners { position: relative; display: block; padding: 6px; }
+.corners .ref-photo { width: 100%; aspect-ratio: 3 / 2; }
+.corners::before, .corners::after { content: ""; position: absolute; width: 22px; height: 22px; background: linear-gradient(135deg, var(--navy) 50%, transparent 50%); top: 0; left: 0; }
+.corners::after { top: auto; left: auto; bottom: 0; right: 0; transform: rotate(180deg); }
+.plate-stats { margin: 12px 0 10px; font-size: .95rem; color: var(--muted); }
+.plate-close { width: 100%; }
+.carnet-card[data-plate], .todo-row[data-plate] { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .plate { animation: none; } }
