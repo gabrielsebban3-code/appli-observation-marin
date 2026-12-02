@@ -104,9 +104,10 @@
           <h2 class="sec-title">Sortie</h2>
           <div id="sortie-bar" class="sortie-bar"></div>
           <div class="seg seg-2" id="mode-seg" role="group" aria-label="Type de sortie">
-            <button type="button" data-mode="plongee">Plongée</button>
-            <button type="button" data-mode="peche">Pêche</button>
+            <button type="button" data-mode="plongee"><svg class="drawing mode-art" viewBox="0 0 64 32" aria-hidden="true"><path class="b" d="M8 10 C8 6 12 5 18 5 L46 5 C52 5 56 6 56 10 L56 18 C56 23 52 25 46 25 C40 25 37 21 32 21 C27 21 24 25 18 25 C12 25 8 23 8 18 Z"/><path class="fine" d="M14 10 L28 10 M36 10 L50 10"/><path d="M8 12 L3 12 M56 12 L61 12"/><path class="thick" d="M60 28 L60 4 C60 2 62 1 63 2"/></svg>Plongée</button>
+            <button type="button" data-mode="peche"><svg class="drawing mode-art" viewBox="0 0 64 32" aria-hidden="true"><path class="thick" d="M4 29 C20 22 38 12 54 3"/><circle cx="12" cy="25" r="2.4"/><path class="fine" d="M54 3 L54 18"/><path d="M54 18 L54 24 C54 28 49 28 49 24 L51 22"/></svg>Pêche</button>
           </div>
+          <p class="mode-hint" id="mode-hint" aria-live="polite"></p>
           <button type="button" class="readout" id="btn-readout" aria-expanded="false" aria-controls="where-edit">
             <span class="ro-cell"><span class="ro-k">Date</span><span id="ro-date" class="ro-v num">—</span></span>
             <span class="ro-cell"><span class="ro-k">Position</span><span id="ro-pos" class="ro-v num">recherche…</span></span>
