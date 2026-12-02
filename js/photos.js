@@ -944,11 +944,11 @@ const PHOTOS = {
   "page": "https://commons.wikimedia.org/wiki/File:Marsupenaeus_japonicus.jpg"
  },
  "palinurus-mauritanicus": {
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Palinurus_mauritanicus.jpg/500px-Palinurus_mauritanicus.jpg",
-  "author": "Yhaou",
-  "license": "CC BY-SA 3.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Palinurus_mauritanicus.jpg"
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Langouste_rose_%28Palinurus_mauritanicus%29_%28Ifremer_00690-80211_-_32683%29.jpg/500px-Langouste_rose_%28Palinurus_mauritanicus%29_%28Ifremer_00690-80211_-_32683%29.jpg",
+  "author": "Luisa Metral, Isabelle Cheret (Ifremer)",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Langouste_rose_(Palinurus_mauritanicus)_(Ifremer_00690-80211_-_32683).jpg"
  },
  "calcinus-tubularis": {
   "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/Calcinus_tubularis_1.jpg/500px-Calcinus_tubularis_1.jpg",

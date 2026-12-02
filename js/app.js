@@ -1294,7 +1294,7 @@
         }
       };
       await Promise.all([1, 2, 3, 4].map(worker));
-      await DB.setSetting("photosCachedV2", ok);
+      await DB.setSetting("photosCachedV3", ok);
       return { ok, total: urls.length };
     })().finally(() => (photoJob = null));
     return photoJob;
@@ -1379,7 +1379,7 @@
     openForm(null);
     checkStorage();
     // Photos de référence : téléchargées dès la première ouverture avec réseau.
-    const cached = (await DB.getSetting("photosCachedV2")) || 0;
+    const cached = (await DB.getSetting("photosCachedV3")) || 0;
     if (navigator.onLine && cached < Object.keys(PHOTOS).length) {
       cachePhotos().then((r) => {
         const st = $("#photos-offline-status");
