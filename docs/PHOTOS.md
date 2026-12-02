@@ -142,7 +142,7 @@ Choix de la photo : image principale de l'espèce dans Wikidata, sinon un fichie
 | *Scyllarides latus* | Peterkoelbl | CC BY-SA 2.5 | [Commons](https://commons.wikimedia.org/wiki/File:Scyllarides_latus.jpg) |
 | *Scyllarus arctus* | Diego Delso | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Santiaguito_(Scyllarus_arctus),_Parque_natural_de_la_Arr%C3%A1bida,_Portugal,_2021-09-09,_DD_16.jpg) |
 | *Nephrops norvegicus* | Hans Hillewaert | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Nephrops_norvegicus.jpg) |
-| *Palinurus mauritanicus* | Yhaou | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Palinurus_mauritanicus.jpg) |
+| *Palinurus mauritanicus* | Luisa Metral, Isabelle Cheret (Ifremer) | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Langouste_rose_(Palinurus_mauritanicus)_(Ifremer_00690-80211_-_32683).jpg) |
 | *Squilla mantis* |  | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Squilla_mantis.jpg) |
 | *Dardanus calidus* | H. Zell | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Calliactis_and_Dardanus_001.JPG) |
 | *Galathea strigosa* | Liné1 | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Galathea_strigosa_02_by_Line1.jpg) |
