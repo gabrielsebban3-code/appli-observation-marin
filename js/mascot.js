@@ -125,7 +125,7 @@ const Mascot = (() => {
     const cheeks = opts.noCheeks
       ? ""
       : `<ellipse cx="${lx - 4 * k}" cy="${my - 3 * k}" rx="${3.6 * k}" ry="${2.2 * k}" fill="${C.cheek}" opacity=".55"/><ellipse cx="${rx + 4 * k}" cy="${my - 3 * k}" rx="${3.6 * k}" ry="${2.2 * k}" fill="${C.cheek}" opacity=".55"/>`;
-    return cheeks + eyes + brows + mouth + extra;
+    return cheeks + `<g class="m-eyes">${eyes}</g>` + brows + mouth + extra;
   }
 
   // ---------- A : « Le moussaillon » (rond, marinière, loupe) ----------

@@ -589,3 +589,101 @@ button:active, .photo-zone:active { transform: scale(.97); }
 .toast.with-mascot { display: flex; align-items: center; gap: 10px; padding-left: 8px; }
 .toast .mascot { width: 44px; flex: none; background: var(--sheet); border-radius: var(--radius); padding: 2px; }
 .celebrate .reveal .mascot { width: 92px; margin: 0 auto 4px; }
+
+/* ==========================================================================
+   Direction artistique soignée (2026-12-02, demande de Gabriel)
+   Carnet de terrain fait main. 4 couleurs de base : papier crème, encre
+   bleu-nuit (--ink), bleu-vert marin (--navy, titres et sélections),
+   terre cuite (--save, bouton principal et tampons).
+   Les décors restent hors des champs de saisie.
+   ========================================================================== */
+@font-face { font-family: "Patrick Hand"; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/patrick-hand-latin-400-normal.woff2) format("woff2"); }
+:root { --hand: "Patrick Hand", "Segoe Print", "Bradley Hand", cursive; }
+
+/* Grain de papier : une petite tuile de bruit, très légère (opacité 4 %), calculée une fois */
+body {
+  background-color: var(--paper);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .18 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E");
+}
+/* En-tête : bord ondulé (la mer) à la place du trait droit */
+.topbar { border-bottom: 0; background-color: var(--paper); background-image: inherit; }
+.topbar::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 7px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 7'%3E%3Cpath d='M0 4 Q 5 1 10 4 T 20 4 T 30 4 T 40 4' fill='none' stroke='%230f4c5c' stroke-opacity='.55' stroke-width='1.3'/%3E%3C/svg%3E") left bottom / 40px 7px repeat-x;
+}
+
+/* Écriture à la main : seulement pour les notes du personnage */
+.hand { font-family: var(--hand); color: var(--ink); letter-spacing: .01em; }
+
+/* ---------- Accueil ---------- */
+/* Marge de carnet : double filet terre cuite très pâle à gauche */
+.home { position: relative; padding-left: 14px; }
+.home::before { content: ""; position: absolute; left: 0; top: -12px; bottom: 0; border-left: 3px double rgba(163, 60, 29, .38); }
+
+.entry-date { margin: 2px 0 10px; font-family: var(--serif); font-style: italic; font-size: 1rem; color: var(--muted); font-variation-settings: "SOFT" 100; }
+
+/* La planche (élément fort) : cadre à double filet, courbes de profondeur au fond */
+.scene {
+  position: relative; display: grid; grid-template-columns: 104px 1fr; align-items: end; gap: 4px;
+  padding: 12px 12px 26px; border: 1px solid var(--navy); border-radius: 2px;
+  box-shadow: inset 0 0 0 3px var(--sheet), inset 0 0 0 4px rgba(15, 76, 92, .55);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 160' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%231d6766' stroke-width='1' stroke-opacity='.16'%3E%3Cpath d='M-10 150 C 60 120, 110 140, 170 112 S 270 96, 310 110'/%3E%3Cpath d='M-10 132 C 50 104, 120 124, 180 94 S 260 76, 310 88'/%3E%3Cpath d='M-10 112 C 70 88, 120 104, 190 76 S 262 58, 310 66'/%3E%3Cpath d='M40 160 C 70 140, 120 150, 150 160'/%3E%3Cpath d='M210 40 C 230 28, 262 30, 270 44 C 278 58, 244 66, 226 58 C 212 52, 202 48, 210 40 Z'/%3E%3Cpath d='M222 44 C 232 38, 252 40, 256 47 C 258 53, 240 56, 230 52 C 222 49, 216 48, 222 44 Z'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat,
+    var(--sheet);
+}
+.scene-art .mascot { width: 104px; }
+.scene-note { position: relative; align-self: center; padding: 0 2px 14px 4px; }
+.say-hand { margin: 0; font-size: 1.32rem; line-height: 1.25; }
+.say-hand strong { display: block; font-weight: 400; font-size: 1.55rem; color: var(--navy); }
+.hand-arrow { position: absolute; left: -8px; bottom: -4px; width: 46px; height: 23px; fill: none; stroke: var(--navy); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
+.scene-legend {
+  position: absolute; left: 0; right: 0; bottom: 6px; margin: 0; text-align: center;
+  font-family: var(--serif); font-style: italic; font-size: .78rem; color: var(--muted); letter-spacing: .04em; font-variation-settings: "SOFT" 100;
+}
+
+.home .btn-new { margin-top: 14px; }
+
+/* Titres de rubrique encadrés d'un double filet fin */
+.home .rub, .home .rub + .rub { border-top: 0; padding-top: 14px; }
+h2.filet { display: inline-block; padding: 0 2px 4px; border-bottom: 3px double var(--navy); }
+
+/* Conseil : une note écrite dans la marge, signée du personnage */
+.margin-note { position: relative; margin: 8px 0 0 -14px; padding: 4px 0 2px 14px; }
+.margin-note::before {
+  content: ""; position: absolute; left: -6px; top: 6px; width: 14px; height: 14px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 7 H11 M7 3 L11 7 L7 11' fill='none' stroke='%23a33c1d' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat;
+}
+.margin-note .tip { font-size: 1.3rem; line-height: 1.3; margin: 0; }
+.margin-note .sign { margin: 2px 0 0; text-align: right; font-size: 1.1rem; color: var(--navy); }
+
+/* Carnet : tampon rond terre cuite, étiquettes de spécimen avec ficelle */
+.carnet-head { display: flex; align-items: center; gap: 14px; margin: 6px 0 10px; }
+.carnet-head .carnet-sum { margin: 0; }
+.stamp {
+  flex: none; display: grid; place-content: center; text-align: center; width: 74px; height: 74px;
+  border: 2px solid var(--save); border-radius: 50%; color: var(--save);
+  box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--save);
+  transform: rotate(-9deg); line-height: 1;
+}
+.stamp b { font-family: var(--serif); font-size: 1.6rem; font-weight: 700; }
+.stamp small { font-size: .62rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin-top: 2px; }
+.specimens { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.specimen { margin: 0; display: flex; flex-direction: column; align-items: center; }
+.specimen svg.drawing { width: 100%; max-width: 78px; height: 42px; color: var(--navy); --fill: var(--sea-soft); }
+.specimen .string { width: 14px; height: 12px; fill: none; stroke: var(--muted); stroke-width: 1; }
+.label {
+  position: relative; max-width: 100%; padding: 3px 6px 3px 13px; border: 1px solid var(--navy); border-radius: 1px;
+  background: var(--sheet); font-size: .8rem; line-height: 1.15; text-align: left; color: var(--ink);
+}
+.label::before { content: ""; position: absolute; left: 4px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border: 1px solid var(--navy); border-radius: 50%; background: var(--paper); }
+.specimen:nth-child(odd) .label { transform: rotate(-2deg); }
+.specimen:nth-child(even) .label { transform: rotate(1.5deg); }
+
+/* ---------- Vie et mouvement (léger) ---------- */
+@keyframes m-blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+.mascot.blink .m-eyes { transform-box: fill-box; transform-origin: center; animation: m-blink 5.5s 1.2s infinite; }
+@keyframes stamp-in { from { transform: rotate(-24deg) scale(1.5); opacity: 0; } to { transform: rotate(-9deg) scale(1); opacity: 1; } }
+.stamp { animation: stamp-in 320ms cubic-bezier(.2, .9, .3, 1.2) both; }
+@media (prefers-reduced-motion: reduce) {
+  .mascot.blink .m-eyes, .stamp { animation: none; }
+}

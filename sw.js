@@ -3,7 +3,7 @@
  * Quand vous modifiez un fichier de l'appli, augmentez CACHE_VERSION
  * pour que les téléphones téléchargent la nouvelle version.
  */
-const CACHE_VERSION = "v1.18.0";
+const CACHE_VERSION = "v1.19.0";
 const PREFIX = "obs-marines-";
 const CACHE = `${PREFIX}${CACHE_VERSION}`;
 const FILES = [
@@ -24,6 +24,7 @@ const FILES = [
   "fonts/fraunces-latin-soft-italic.woff2",
   "fonts/atkinson-hyperlegible-latin-400-normal.woff2",
   "fonts/atkinson-hyperlegible-latin-700-normal.woff2",
+  "fonts/patrick-hand-latin-400-normal.woff2",
   "js/app.js",
   "manifest.webmanifest",
   "icons/icon.svg",
@@ -31,8 +32,17 @@ const FILES = [
   "icons/icon-512.png",
 ];
 
+// À l'installation, chaque fichier est redemandé au serveur (cache: "reload").
+// Sans ça, le navigateur pouvait reprendre une copie de moins de 10 minutes
+// gardée par GitHub Pages, donc l'ANCIENNE version, et l'appli restait
+// bloquée dessus jusqu'à la version suivante (vu le 2026-12-02).
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", (event) => {

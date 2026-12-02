@@ -41,10 +41,16 @@
 
   <main id="app">
     <!-- Accueil : le personnage, le gros bouton, un conseil, l'aperçu du carnet. Rien d'autre. -->
-    <section id="view-home" class="view" hidden>
-      <div class="greet">
-        <div id="home-mascot"></div>
-        <p class="say" id="home-say" aria-live="polite"></p>
+    <section id="view-home" class="view home" hidden>
+      <p class="entry-date" id="home-date"></p>
+      <!-- L'élément décoratif fort de l'écran : la planche avec le personnage -->
+      <div class="scene">
+        <div class="scene-art" id="home-mascot"></div>
+        <div class="scene-note">
+          <p class="hand say-hand" id="home-say" aria-live="polite"></p>
+          <svg class="hand-arrow" viewBox="0 0 60 30" aria-hidden="true"><path d="M56 4 C 44 6, 30 10, 12 22"/><path d="M12 22 L 22 21 M12 22 L 15 13"/></svg>
+        </div>
+        <p class="scene-legend">Planche I · Le carnet de terrain</p>
       </div>
       <button type="button" class="btn-new" data-go="form">
         <span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></span>
@@ -57,15 +63,22 @@
         <button type="button" class="btn-link" data-go="settings">Exporter</button>
       </div>
       <section class="rub">
-        <div class="rub-head"><h2>Conseil du jour</h2><span class="kicker" id="tip-kind"></span></div>
-        <p class="tip" id="tip"></p>
+        <div class="rub-head"><h2 class="filet">Conseil du jour</h2><span class="kicker" id="tip-kind"></span></div>
+        <div class="margin-note">
+          <p class="hand tip" id="tip"></p>
+          <p class="hand sign">— Gabriel</p>
+        </div>
         <p class="tip-src" id="tip-src"></p>
       </section>
       <section class="rub">
-        <div class="rub-head"><h2>Mon carnet</h2><button type="button" class="btn-link" data-go="carnet">Ouvrir</button></div>
-        <p class="carnet-sum" id="home-carnet-sum"></p>
-        <div class="carnet-row" id="home-carnet-row" hidden></div>
+        <div class="rub-head"><h2 class="filet">Mon carnet</h2><button type="button" class="btn-link" data-go="carnet">Ouvrir</button></div>
+        <div class="carnet-head">
+          <span class="stamp" id="home-stamp" hidden></span>
+          <p class="carnet-sum" id="home-carnet-sum"></p>
+        </div>
+        <div class="specimens" id="home-carnet-row" hidden></div>
       </section>
+    </section>
     </section>
     <!-- Premier lancement -->
     <section id="view-onboarding" class="view" hidden>

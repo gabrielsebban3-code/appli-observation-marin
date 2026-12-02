@@ -1,6 +1,6 @@
 /* Interface de l'appli. Aucune bibliothèque externe, aucun outil de compilation. */
 (() => {
-  const APP_VERSION = "1.8.0";
+  const APP_VERSION = "1.9.0";
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -401,8 +401,10 @@
   async function renderHome() {
     const obs = await DB.allObservations();
     const [title, line] = homeMessage(obs);
-    $("#home-mascot").innerHTML = Mascot.svg("accueil");
-    $("#home-say").innerHTML = `<strong>${esc(title)}</strong>${esc(line)}`;
+    const d = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+    $("#home-date").textContent = d.charAt(0).toUpperCase() + d.slice(1);
+    $("#home-mascot").innerHTML = Mascot.svg("accueil", "blink");
+    $("#home-say").innerHTML = `<strong>${esc(title)}</strong> ${esc(line)}`;
 
     const tip = tipOfTheDay();
     $("#tip").textContent = tip ? tip.texte : "";
@@ -416,11 +418,15 @@
     const found = Object.keys(c.perSpecies);
     const sum = $("#home-carnet-sum");
     const row = $("#home-carnet-row");
+    const stamp = $("#home-stamp");
     if (!found.length) {
       sum.textContent = "Chaque espèce que tu notes rejoint ton carnet. Il t'attend.";
       row.hidden = true;
+      stamp.hidden = true;
     } else {
-      sum.innerHTML = `<b>${found.length}</b> espèce${found.length > 1 ? "s" : ""} dans ton carnet. ${found.length > 1 ? "Les dernières" : "La première"} :`;
+      stamp.innerHTML = `<b>${found.length}</b><small>espèce${found.length > 1 ? "s" : ""}</small>`;
+      stamp.hidden = false;
+      sum.textContent = found.length > 1 ? "Les dernières notées :" : "La première notée :";
       const recent = [];
       obs
         .filter((o) => o.speciesId && c.perSpecies[o.speciesId])
@@ -429,7 +435,10 @@
       row.innerHTML = recent
         .slice(0, 4)
         .map((id) => SPECIES_BY_ID[id])
-        .map((sp) => `<figure>${Drawings.forSpecies(sp)}<figcaption>${esc(sp.fr.replace(/ \(.*\)/, ""))}</figcaption></figure>`)
+        .map(
+          (sp) =>
+            `<figure class="specimen">${Drawings.forSpecies(sp)}<svg class="string" viewBox="0 0 20 16" aria-hidden="true"><path d="M10 0 C 6 5, 14 9, 9 16"/></svg><figcaption class="label">${esc(sp.fr.replace(/ \(.*\)/, ""))}</figcaption></figure>`
+        )
         .join("");
       row.hidden = false;
     }
