@@ -231,6 +231,9 @@ details.more[open] summary::before { content: "–"; }
 
 .notice { display: flex; align-items: center; gap: 12px; border: 1px solid #c4d6d2; border-radius: var(--radius-lg); background: var(--navy-soft); padding: 4px 12px; margin-bottom: 14px; font-size: .92rem; }
 .notice p { margin: 8px 0; flex: 1; }
+.install-note { align-items: flex-start; }
+.install-note .install-txt { flex: 1; }
+.install-note .btn-link { margin-top: 6px; }
 
 .error { border: 1px solid var(--ink); border-left: 4px solid var(--ink); border-radius: var(--radius); background: var(--sheet); padding: 10px 12px; margin-bottom: 14px; font-weight: 600; }
 

@@ -96,6 +96,14 @@
         <p>Vos observations restent sur ce téléphone. Rien n'est envoyé sans votre accord, et la position exportée est approximative.</p>
         <button type="button" class="btn-link" id="btn-privacy-ok">Compris</button>
       </div>
+      <div id="install-note" class="notice install-note" hidden>
+        <div class="install-txt">
+          <p><strong>Installez l'appli sur votre écran d'accueil</strong> : elle s'ouvrira d'un toucher, marchera en mer sans réseau, et vos fiches seront mieux protégées.</p>
+          <p class="small" id="install-ios" hidden>Dans Safari, touchez <strong>Partager</strong> (le carré avec une flèche vers le haut), puis <strong>Sur l'écran d'accueil</strong>, puis <strong>Ajouter</strong>.</p>
+          <p id="install-android" hidden><button type="button" class="btn" id="btn-install">Installer l'appli</button></p>
+        </div>
+        <button type="button" class="btn-link" id="btn-install-close">Fermer</button>
+      </div>
       <div id="storage-note" class="notice" role="status" hidden>
         <p>Le téléphone manque de place pour l'appli. Exportez vos fiches (Réglages) et libérez de la place, sinon les prochaines fiches risquent de ne pas s'enregistrer.</p>
       </div>
@@ -185,6 +193,7 @@
               <button type="button" data-v="relâché">Relâché</button>
               <button type="button" data-v="gardé">Gardé</button>
             </div>
+            <p class="hint">Cette appli ne remplace pas la déclaration officielle de vos prises (RecFishing, ou Catchmachine dans les parcs marins).</p>
           </div>
 
           <details class="more">
@@ -292,7 +301,17 @@
           <button class="btn" id="btn-export-zip">Exporter CSV + photos (.zip)</button>
         </div>
         <p class="sec-txt">Le fichier CSV s'ouvre dans Excel ou LibreOffice. Ses colonnes suivent le standard Darwin Core utilisé par les bases de données de biodiversité. Envoyez-le vous-même au laboratoire ou à l'association de votre choix.</p>
-        <p class="sec-txt"><strong>Pensez à exporter régulièrement.</strong> Les fiches ne sont gardées que sur ce téléphone. Sur iPhone, Safari peut effacer les données d'un site non ouvert pendant 7 jours : ajoutez l'appli à l'écran d'accueil pour l'éviter.</p>
+        <p class="sec-txt"><strong>Pensez à exporter régulièrement.</strong> Les fiches ne sont gardées que sur ce téléphone. Sur iPhone, Safari peut effacer les données d'un site non ouvert pendant 7 jours : ajoutez l'appli à l'écran d'accueil pour l'éviter, et faites une sauvegarde de votre carnet (ci-dessous).</p>
+      </section>
+      <section class="sec">
+        <h2 class="sec-title">Sauvegarder mon carnet</h2>
+        <p class="sec-txt">Un fichier avec toutes vos fiches, sorties et photos, pour les retrouver sur un autre téléphone. Il contient vos positions exactes : gardez-le pour vous (Fichiers, Drive, iCloud, mail à vous-même).</p>
+        <div class="col">
+          <button class="btn" id="btn-backup">Sauvegarder mon carnet</button>
+          <button class="btn" id="btn-restore">Restaurer une sauvegarde</button>
+        </div>
+        <input type="file" id="restore-file" accept=".zip,application/zip" hidden>
+        <p class="hint" id="backup-status"></p>
       </section>
       <section class="sec">
         <h2 class="sec-title">Photos de référence</h2>
@@ -304,7 +323,7 @@
         <h2 class="sec-title">À propos</h2>
         <p class="sec-txt">Cette appli est un outil de collecte : elle n'analyse rien et ne tire aucune conclusion. L'analyse reste aux scientifiques.</p>
         <p class="sec-txt">Liste d'espèces de départ (<span id="species-total"></span> espèces), noms scientifiques vérifiés dans le registre mondial WoRMS. <strong>Liste encore à valider par un spécialiste.</strong></p>
-        <p class="sec-txt">Cette appli n'affiche aucune règle de pêche. Pour la réglementation de la pêche de loisir, consultez les sources officielles (DIRM Méditerranée, affaires maritimes).</p>
+        <p class="sec-txt">Cette appli n'affiche aucune règle de pêche et ne remplace pas la déclaration obligatoire des prises de pêche de loisir (RecFishing, ou Catchmachine dans les parcs marins de Méditerranée). Pour la réglementation de la pêche de loisir, consultez les sources officielles (DIRM Méditerranée, affaires maritimes).</p>
         <p class="sec-txt muted">Version <span id="app-version"></span></p>
       </section>
       <section class="sec">
@@ -371,6 +390,7 @@
   <script src="js/drawings.js"></script>
   <script src="js/photos.js"></script>
   <script src="js/exif.js"></script>
+  <script src="js/backup.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

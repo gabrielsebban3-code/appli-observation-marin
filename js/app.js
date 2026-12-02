@@ -1,6 +1,6 @@
 /* Interface de l'appli. Aucune bibliothèque externe, aucun outil de compilation. */
 (() => {
-  const APP_VERSION = "1.6.0";
+  const APP_VERSION = "1.7.0";
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -1219,6 +1219,8 @@
       `${obs.length} fiche${obs.length > 1 ? "s" : ""}, dont ${photos} avec photo. ` +
       (obs.length ? (pending ? `${pendingText(pending)}.` : "Toutes ont été exportées.") : "") +
       (last ? ` Dernier export : ${dayLabel(last)}.` : obs.length ? " Aucun export pour l'instant." : "");
+    const lastBackup = await DB.getSetting("lastBackupAt");
+    $("#backup-status").textContent = lastBackup ? `Dernière sauvegarde : ${dayLabel(lastBackup)}.` : obs.length ? "Aucune sauvegarde pour l'instant." : "";
     $("#species-total").textContent = SPECIES.length;
     $("#app-version").textContent = APP_VERSION;
   }
@@ -1320,6 +1322,54 @@
     await markAllExported(obs, sorties);
   });
 
+  // ---------- Sauvegarde et restauration ----------
+  $("#btn-backup").addEventListener("click", async () => {
+    const status = $("#backup-status");
+    try {
+      status.textContent = "Préparation de la sauvegarde…";
+      const b = await Backup.create();
+      if (!b.count) {
+        status.textContent = "";
+        return toast("Aucune fiche à sauvegarder.");
+      }
+      const how = await Backup.shareOrDownload(b.blob, b.name);
+      if (how === "cancelled") {
+        status.textContent = "Sauvegarde annulée.";
+        return;
+      }
+      await DB.setSetting("lastBackupAt", new Date().toISOString());
+      toast(`Sauvegarde créée : ${b.count} fiche${b.count > 1 ? "s" : ""}, ${b.photos} photo${b.photos > 1 ? "s" : ""}.`, 4500);
+    } catch (e) {
+      status.textContent = "La sauvegarde n'a pas pu être créée. Réessayez, ou libérez de la place sur le téléphone.";
+      return;
+    }
+    renderSettings();
+  });
+
+  $("#btn-restore").addEventListener("click", () => $("#restore-file").click());
+  $("#restore-file").addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    const status = $("#backup-status");
+    status.textContent = "Restauration…";
+    try {
+      const r = await Backup.restore(file);
+      const parts = [];
+      if (r.added) parts.push(`${r.added} fiche${r.added > 1 ? "s" : ""} ajoutée${r.added > 1 ? "s" : ""}`);
+      if (r.updated) parts.push(`${r.updated} mise${r.updated > 1 ? "s" : ""} à jour`);
+      if (r.unchanged) parts.push(`${r.unchanged} déjà présente${r.unchanged > 1 ? "s" : ""}`);
+      state.role = (await DB.getSetting("role")) || state.role;
+      const p = await DB.getSetting("precision");
+      if (p !== undefined) state.precision = p;
+      updateLevel(Scoring.carnet(await DB.allObservations()).total);
+      await renderSettings();
+      status.textContent = `Restauration terminée : ${parts.join(", ") || "aucune fiche dans ce fichier"}.`;
+    } catch (err) {
+      status.textContent = err && err.message ? err.message : "Ce fichier n'a pas pu être lu.";
+    }
+  });
+
   $("#btn-wipe").addEventListener("click", async () => {
     if (!window.confirm("Effacer toutes vos fiches et photos de ce téléphone ? Pensez à exporter avant. Cette action est définitive.")) return;
     const obs = await DB.allObservations();
@@ -1347,7 +1397,52 @@
 
   $("#btn-privacy-ok").addEventListener("click", () => {
     $("#privacy-note").hidden = true;
-    DB.setSetting("privacySeen", true);
+    DB.setSetting("privacySeen", true).then(showInstallNote);
+  });
+
+  // ---------- Aide à l'installation ----------
+  // Une appli installée est rouverte (un onglet s'oublie) et, sur iPhone,
+  // ses données ne sont pas effacées après 7 jours sans visite.
+  let installPrompt = null;
+  const isStandalone = () =>
+    window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  const isIOS = () =>
+    /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  async function showInstallNote() {
+    if (isStandalone() || (await DB.getSetting("installNoteClosed"))) return;
+    if (!(await DB.getSetting("privacySeen"))) return; // une information à la fois
+    if (isIOS()) {
+      $("#install-ios").hidden = false;
+      $("#install-note").hidden = false;
+    } else if (installPrompt) {
+      $("#install-android").hidden = false;
+      $("#install-note").hidden = false;
+    }
+  }
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    installPrompt = e;
+    showInstallNote();
+  });
+  window.addEventListener("appinstalled", () => {
+    $("#install-note").hidden = true;
+    installPrompt = null;
+  });
+  $("#btn-install").addEventListener("click", async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    try {
+      await installPrompt.userChoice;
+    } catch (e) {
+      /* choix indisponible */
+    }
+    installPrompt = null;
+    $("#install-note").hidden = true;
+  });
+  $("#btn-install-close").addEventListener("click", () => {
+    $("#install-note").hidden = true;
+    DB.setSetting("installNoteClosed", true);
   });
 
   // Prévient AVANT que le stockage soit plein (sinon les fiches ne s'enregistrent plus).
@@ -1375,6 +1470,7 @@
       await DB.setSetting("role", state.role);
     }
     $("#privacy-note").hidden = !!(await DB.getSetting("privacySeen"));
+    showInstallNote();
     updateLevel(Scoring.carnet(await DB.allObservations()).total);
     openForm(null);
     checkStorage();

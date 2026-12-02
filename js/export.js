@@ -232,5 +232,5 @@ const Exporter = (() => {
     download(await makeZip(files), `observations-marines-${stamp()}.zip`);
   }
 
-  return { toCSV, exportCSV, exportZip, blur, makeZip, crc32 };
+  return { toCSV, exportCSV, exportZip, blur, makeZip, crc32, download };
 })();
