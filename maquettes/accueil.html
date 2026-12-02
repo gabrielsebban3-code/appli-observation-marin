@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Accueil : maquette</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  /*
+   * Direction artistique proposée (maquette) : même carnet crème, plus de caractère.
+   * Une seule couleur chaude (terre cuite) : le gros bouton. Le reste : bleus et verts marins.
+   * Coins 3 px, pas de pilule, pas de cartes empilées : des rubriques séparées par un trait.
+   */
+  :root {
+    --navy: #0f4c5c;        /* 8,3:1 sur le papier */
+    --sea: #1d6766;         /* bleu-vert, 5,8:1 */
+    --kelp: #2d6a4f;        /* vert algue, 5,6:1 */
+    --kelp-soft: #dcebe2;
+    --sea-soft: #dbeceb;
+    --save: #a33c1d;        /* terre cuite, seul aplat chaud : 6,1:1 avec le texte crème */
+    --save-dark: #6f2711;
+    --radius: 3px;
+  }
+  body { padding-bottom: calc(var(--tabbar-h) + 16px); }
+  .topbar-row { padding-right: 0; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand svg { width: 44px; height: 22px; color: var(--navy); }
+  .topbar h1 { font-size: 1.25rem; }
+
+  /* Personnage + bulle */
+  .greet { display: grid; grid-template-columns: 100px 1fr; align-items: end; gap: 6px; padding: 6px 0 0; }
+  .greet .mascot { width: 100px; height: auto; display: block; }
+  .say {
+    position: relative; align-self: center;
+    background: var(--sheet); border: 2px solid var(--navy); border-radius: var(--radius);
+    padding: 10px 12px; font-size: 1.05rem; line-height: 1.35; color: var(--ink);
+  }
+  .say::before, .say::after { content: ""; position: absolute; top: 50%; border: solid transparent; }
+  .say::before { left: -14px; margin-top: -9px; border-width: 9px 14px 9px 0; border-right-color: var(--navy); }
+  .say::after { left: -10px; margin-top: -7px; border-width: 7px 11px 7px 0; border-right-color: var(--sheet); }
+  .say strong { font-family: var(--serif); font-weight: 650; color: var(--navy); font-size: 1.12rem; display: block; margin-bottom: 2px; }
+
+  /* Le gros bouton : la première chose qu'on voit et qu'on touche */
+  .btn-new {
+    display: flex; align-items: center; gap: 14px; width: 100%; min-height: 92px; margin: 14px 0 6px; padding: 14px 18px;
+    background: var(--save); color: var(--save-ink); border: 0; border-bottom: 4px solid var(--save-dark); border-radius: var(--radius);
+    font: inherit; text-align: left; cursor: pointer;
+  }
+  .btn-new .plus { flex: none; width: 52px; height: 52px; border: 2px solid var(--save-ink); border-radius: var(--radius); display: grid; place-items: center; }
+  .btn-new .plus svg { width: 28px; height: 28px; stroke: var(--save-ink); stroke-width: 3; stroke-linecap: round; }
+  .btn-new .t1 { display: block; font-family: var(--serif); font-size: 1.55rem; font-weight: 640; line-height: 1.1; font-variation-settings: "SOFT" 100; }
+  .btn-new .t2 { display: block; font-size: .95rem; margin-top: 3px; opacity: .95; }
+
+  .pending { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; font-size: .95rem; color: var(--muted); }
+  .pending .dot { display: inline-block; width: 9px; height: 9px; background: var(--sea); margin-right: 8px; vertical-align: middle; }
+  .pending .btn-link { padding: 0; font-size: .95rem; }
+
+  /* Rubriques */
+  .rub { border-top: 2px solid var(--navy); padding: 12px 0 14px; margin-top: 8px; }
+  .rub + .rub { border-top-width: 1px; border-top-color: var(--rule); }
+  .rub-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 8px; }
+  .rub-head h2 { margin: 0; font-size: 1.2rem; }
+  .kicker { font-family: var(--serif); font-style: italic; color: var(--sea); font-size: .95rem; font-variation-settings: "SOFT" 100; }
+  .tip { font-size: 1.08rem; margin: 0; line-height: 1.45; }
+  .tip-src { font-size: .85rem; color: var(--muted); margin: 6px 0 0; }
+  .tip-src a { color: var(--sea); }
+
+  .carnet-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--sheet); }
+  .carnet-row figure { margin: 0; padding: 8px 4px 6px; text-align: center; border-left: 1px solid var(--rule-soft); }
+  .carnet-row figure:first-child { border-left: 0; }
+  .carnet-row svg.drawing { width: 100%; max-width: 76px; height: 40px; display: block; margin: 0 auto; color: var(--navy); --fill: var(--sea-soft); }
+  .carnet-row figcaption { font-size: .78rem; line-height: 1.2; margin-top: 4px; color: var(--ink); }
+  .carnet-sum { font-size: 1rem; margin: 0 0 10px; }
+  .carnet-sum b { font-family: var(--serif); font-size: 1.35rem; color: var(--navy); }
+
+  /* Rappel d'envoi : panneau en bas de page, jamais par-dessus la saisie, se ferme d'un toucher */
+  .remind { border: 2px solid var(--sea); border-radius: var(--radius); background: var(--sheet); padding: 12px 0 10px; margin: 10px 0 4px; }
+  .remind mark { background: #f3e3b5; color: var(--ink); }
+  .remind-in { display: grid; grid-template-columns: 84px 1fr; gap: 10px; align-items: start; padding: 0 12px; }
+  .remind .mascot { width: 84px; height: auto; }
+  .remind p { margin: 4px 0 10px; font-size: 1.05rem; }
+  .remind .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .remind .btn { border-radius: var(--radius); }
+  .remind .btn.fill { background: var(--navy); color: #fff; }
+  .remind .who { font-size: .85rem; color: var(--muted); margin: 8px 0 0; }
+
+  .tabbar button.active svg { border-radius: var(--radius); }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <svg viewBox="0 0 82 30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M4 15 C 18 1, 46 1, 62 13 C 46 25, 18 27, 4 15 Z"/><path d="M62 13 L80 3 L76 13 L80 23 Z"/><circle cx="15" cy="12" r="1.6"/><path d="M22 8 C 25 12, 25 17, 22 21"/>
+        </svg>
+        <h1>Observations marines</h1>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="greet" aria-live="polite">
+      <div id="mascot"></div>
+      <div class="say" id="bubble"></div>
+    </section>
+
+    <button type="button" class="btn-new">
+      <span class="plus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></span>
+      <span><span class="t1">Nouvelle observation</span><span class="t2">30 secondes, même sans réseau</span></span>
+    </button>
+
+    <div class="pending" id="pending"><span><span class="dot"></span>3 fiches non envoyées</span><button type="button" class="btn-link">Envoyer</button></div>
+
+    <section class="rub">
+      <div class="rub-head"><h2>Conseil du jour</h2><span class="kicker" id="tip-kind"></span></div>
+      <p class="tip" id="tip"></p>
+      <p class="tip-src" id="tip-src"></p>
+    </section>
+
+    <section class="rub">
+      <div class="rub-head"><h2>Mon carnet</h2><button type="button" class="btn-link" style="padding:0;min-height:auto">Ouvrir</button></div>
+      <p class="carnet-sum"><b>12</b> espèces découvertes. Les dernières :</p>
+      <div class="carnet-row" id="carnet-row"></div>
+    </section>
+
+    <section class="remind" id="remind" hidden>
+      <div class="remind-in">
+        <div id="remind-mascot"></div>
+        <div>
+          <p><strong>Tu as 12 fiches qui n'ont pas rejoint les chercheurs.</strong> On les envoie ?</p>
+          <div class="acts">
+            <button type="button" class="btn fill">Envoyer</button>
+            <button type="button" class="btn">Plus tard</button>
+          </div>
+          <button type="button" class="btn-link">Ne plus me le rappeler</button>
+          <p class="who">Elles partent vers <mark>[destinataire à définir : aucun labo partenaire pour l'instant]</mark>. Partagé : espèce, date, zone approximative. Jamais ton nom. Ta position exacte reste sur ton téléphone.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 L12 4 L20 11 M6 10 V20 H18 V10"/></svg>Accueil</button>
+    <button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nouvelle</button>
+    <button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/></svg>Fiches</button>
+    <button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14"/></svg>Carnet</button>
+    <button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Réglages</button>
+  </nav>
+
+  <script src="../js/species.js"></script>
+  <script src="../js/drawings.js"></script>
+  <script src="../js/conseils.js"></script>
+  <script src="personnage/mascot.js"></script>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const v = q.get("v") || "A";
+    const etat = q.get("etat") || "retour";
+    const NOM = q.get("nom") || "Marius";
+    // Messages du personnage selon la situation (maquette ; textes à valider)
+    const MSG = {
+      premiere: ["Salut, moi c'est " + NOM + " !", "Après chaque sortie, note ce que tu as vu. Ça prend 30 secondes."],
+      retour: ["Te revoilà !", "Alors, qu'est-ce que la mer t'a montré aujourd'hui ?"],
+      absence: ["Ça faisait un moment !", "Les sars ont demandé de tes nouvelles. Prêt pour une fiche ?"],
+    }[etat];
+    document.getElementById("mascot").innerHTML = Mascot.svg(v, "accueil");
+    document.getElementById("bubble").innerHTML = `<strong>${MSG[0]}</strong>${MSG[1]}`;
+
+    // Conseil du jour : un par jour, tiré du fichier js/conseils.js
+    const list = CONSEILS.filter((c) => c.moment === "conseil");
+    const tip = q.get("tip") ? list.find((c) => c.id === q.get("tip")) : list[Math.floor(Date.now() / 864e5) % list.length];
+    document.getElementById("tip").textContent = tip.texte;
+    document.getElementById("tip-kind").textContent = tip.id.startsWith("utilite") ? "À quoi ça sert" : "Astuce de terrain";
+    document.getElementById("tip-src").innerHTML = "Source : " + (tip.source.url ? `<a href="${tip.source.url}">${tip.source.titre}</a>` : tip.source.titre);
+
+    // Aperçu du carnet (données d'exemple)
+    const pick = ["Diplodus vulgaris", "Callinectes sapidus", "Octopus vulgaris", "Scorpaena scrofa"].map((s) => SPECIES.find((x) => x.sci === s)).filter(Boolean);
+    document.getElementById("carnet-row").innerHTML = pick.map((sp) => `<figure>${Drawings.forSpecies(sp)}<figcaption>${sp.fr.replace(/ \(.*\)/, "")}</figcaption></figure>`).join("");
+
+    if (q.get("rappel")) {
+      const r = document.getElementById("remind"); r.hidden = false; document.querySelector(".btn-new").after(r);
+      document.getElementById("remind-mascot").innerHTML = Mascot.svg(v, "reflechit");
+      document.getElementById("pending").hidden = true;
+    }
+    if (etat === "premiere") {
+      document.getElementById("pending").hidden = true;
+      document.querySelector(".carnet-sum").innerHTML = "Chaque espèce que tu notes rejoint ton carnet. Il t'attend.";
+      document.getElementById("carnet-row").hidden = true;
+    }
+  </script>
+</body>
+</html>

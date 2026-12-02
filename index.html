@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Sécurité : seuls les fichiers de l'appli s'exécutent ; images seulement d'ici et de Wikimedia. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://upload.wikimedia.org; connect-src 'self' https://upload.wikimedia.org; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Observations marines</title>
+  <meta name="description" content="Note en 30 secondes ce que tu as vu ou pêché, pour les chercheurs.">
+  <meta name="theme-color" content="#0f4c5c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button type="button" class="topbar-art-btn" id="btn-top" aria-label="Retour en haut de la saisie">
+      <svg class="topbar-art" viewBox="0 0 120 56" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round">
+        <path d="M2 42 C 22 38, 42 46, 62 42 S 100 38, 118 42" opacity=".35"/>
+        <path d="M10 48 C 30 44, 50 52, 70 48 S 104 44, 118 48" opacity=".25"/>
+        <path d="M18 54 C 38 50, 58 58, 78 54 S 108 50, 118 54" opacity=".18"/>
+      </g>
+      <g transform="translate(30 8)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M4 16 C 18 2, 46 2, 62 14 C 46 26, 18 28, 4 16 Z"/>
+        <path d="M62 14 L 80 4 L 76 14 L 80 24 Z"/>
+        <path d="M24 6 C 30 0, 40 0, 46 5"/>
+        <path d="M28 25 L 34 31 L 38 25"/>
+        <circle cx="15" cy="13" r="1.6"/>
+        <path d="M22 9 C 25 13, 25 18, 22 22"/>
+      </g>
+    </svg>
+    </button>
+    <div class="topbar-row">
+      <h1 id="view-title">Nouvelle observation</h1>
+      <span id="offline-badge" class="badge" hidden>Hors ligne</span>
+    </div>
+  </header>
+
+  <main id="app">
+    <!-- Accueil : le personnage, le gros bouton, un conseil, l'aperçu du carnet. Rien d'autre. -->
+    <section id="view-home" class="view" hidden>
+      <div class="greet">
+        <div id="home-mascot"></div>
+        <p class="say" id="home-say" aria-live="polite"></p>
+      </div>
+      <button type="button" class="btn-new" data-go="form">
+        <span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></span>
+        <span><span class="t1">Nouvelle observation</span><span class="t2">30 secondes, même sans réseau</span></span>
+      </button>
+      <!-- Emplacement du rappel d'envoi (apparence seulement : l'envoi automatique est fait ailleurs) -->
+      <div id="home-remind" class="remind" hidden></div>
+      <div id="home-pending" class="pending" hidden>
+        <span><span class="dot" aria-hidden="true"></span><span id="home-pending-txt"></span></span>
+        <button type="button" class="btn-link" data-go="settings">Exporter</button>
+      </div>
+      <section class="rub">
+        <div class="rub-head"><h2>Conseil du jour</h2><span class="kicker" id="tip-kind"></span></div>
+        <p class="tip" id="tip"></p>
+        <p class="tip-src" id="tip-src"></p>
+      </section>
+      <section class="rub">
+        <div class="rub-head"><h2>Mon carnet</h2><button type="button" class="btn-link" data-go="carnet">Ouvrir</button></div>
+        <p class="carnet-sum" id="home-carnet-sum"></p>
+        <div class="carnet-row" id="home-carnet-row" hidden></div>
+      </section>
+    </section>
+    <!-- Premier lancement -->
+    <section id="view-onboarding" class="view" hidden>
+      <div class="card hero">
+        <h2>Bienvenue à bord</h2>
+        <p>Après chaque sortie, note en 30 secondes ce que tu as vu ou pêché. Tes fiches, mises bout à bout avec celles des autres, aident les chercheurs à repérer les espèces qui arrivent, celles qui disparaissent et les zones qui souffrent.</p>
+      </div>
+      <div class="card">
+        <h3>Où vont tes données ?</h3>
+        <ul class="plain">
+          <li>Tes fiches restent <strong>sur ce téléphone</strong>. Rien n'est envoyé automatiquement.</li>
+          <li>C'est <strong>toi</strong> qui décides d'exporter un fichier et à qui l'envoyer (laboratoire, association de suivi marin).</li>
+          <li>Dans le fichier exporté, ta position est remplacée par une <strong>zone approximative</strong> (réglable). La position exacte reste sur ton téléphone.</li>
+          <li>Pas de compte, pas de nom, pas de classement public.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Tu es plutôt…</h3>
+        <div class="choice-grid" id="role-choices">
+          <button class="choice" data-role="plongee"><span class="big">🤿</span>Plongeur</button>
+          <button class="choice" data-role="peche"><span class="big">🎣</span>Pêcheur</button>
+          <button class="choice" data-role="both"><span class="big">🌊</span>Les deux</button>
+        </div>
+        <p class="muted small">Tu pourras changer plus tard dans les réglages.</p>
+      </div>
+    </section>
+
+    <!-- Liste des fiches -->
+    <section id="view-list" class="view" hidden>
+      <div class="stats-plain" id="list-stats">
+        <div class="stats-strip">
+          <div><div class="stat" id="stat-fiches">0</div><div class="muted tiny">fiches</div></div>
+          <div><div class="stat glow" id="stat-especes">0</div><div class="muted tiny">espèces</div></div>
+          <div><div class="stat sun" id="stat-points">0</div><div class="muted tiny">points</div></div>
+        </div>
+        <div class="level">
+          <div class="level-row"><strong id="level-name"></strong><span class="muted mono" id="level-next"></span></div>
+          <div class="bar"><span id="level-bar" style="width:0%"></span></div>
+        </div>
+      </div>
+      <div id="export-pending" class="notice" role="status" hidden>
+        <p id="export-pending-txt"></p>
+        <button type="button" class="btn-link" data-go="settings">Exporter</button>
+      </div>
+      <div id="list-empty" class="empty" hidden>
+        <p>Aucune fiche pour l'instant.</p>
+        <button class="btn primary" data-go="form">Remplir ma première fiche</button>
+      </div>
+      <div id="list-items" class="obs-list"></div>
+    </section>
+
+    <!-- Fiche d'observation -->
+    <section id="view-form" class="view" hidden>
+      <div id="privacy-note" class="notice" hidden>
+        <p>Tes observations restent sur ce téléphone. Rien n'est envoyé sans ton accord, et la position exportée est approximative.</p>
+        <button type="button" class="btn-link" id="btn-privacy-ok">Compris</button>
+      </div>
+      <div id="install-note" class="notice install-note" hidden>
+        <div class="install-txt">
+          <p><strong>Installe l'appli sur ton écran d'accueil</strong> : elle s'ouvrira d'un toucher, marchera sans réseau, et tes fiches seront mieux protégées.</p>
+          <p class="small" id="install-ios" hidden>Dans Safari, touche <strong>Partager</strong> (le carré avec une flèche vers le haut), puis <strong>Sur l'écran d'accueil</strong>, puis <strong>Ajouter</strong>.</p>
+          <p id="install-android" hidden><button type="button" class="btn" id="btn-install">Installer l'appli</button></p>
+        </div>
+        <button type="button" class="btn-link" id="btn-install-close">Fermer</button>
+      </div>
+      <div id="storage-note" class="notice" role="status" hidden>
+        <p>Le téléphone manque de place pour l'appli. Exporte tes fiches (Réglages) et libère de la place, sinon les prochaines fiches risquent de ne pas s'enregistrer.</p>
+      </div>
+      <form id="obs-form" novalidate>
+        <section class="sec">
+          <h2 class="sec-title">Sortie</h2>
+          <div id="sortie-bar" class="sortie-bar"></div>
+          <div class="seg seg-2" id="mode-seg" role="group" aria-label="Type de sortie">
+            <button type="button" data-mode="plongee"><svg class="drawing mode-art" viewBox="0 0 64 32" aria-hidden="true"><path class="b" d="M8 10 C8 6 12 5 18 5 L46 5 C52 5 56 6 56 10 L56 18 C56 23 52 25 46 25 C40 25 37 21 32 21 C27 21 24 25 18 25 C12 25 8 23 8 18 Z"/><path class="fine" d="M14 10 L28 10 M36 10 L50 10"/><path d="M8 12 L3 12 M56 12 L61 12"/><path class="thick" d="M60 28 L60 4 C60 2 62 1 63 2"/></svg>Plongée</button>
+            <button type="button" data-mode="peche"><svg class="drawing mode-art" viewBox="0 0 64 32" aria-hidden="true"><path class="thick" d="M4 29 C20 22 38 12 54 3"/><circle cx="12" cy="25" r="2.4"/><path class="fine" d="M54 3 L54 18"/><path d="M54 18 L54 24 C54 28 49 28 49 24 L51 22"/></svg>Pêche</button>
+          </div>
+          <p class="mode-hint" id="mode-hint" aria-live="polite"></p>
+          <button type="button" class="readout" id="btn-readout" aria-expanded="false" aria-controls="where-edit">
+            <span class="ro-cell"><span class="ro-k">Date</span><span id="ro-date" class="ro-v num">—</span></span>
+            <span class="ro-cell"><span class="ro-k">Position</span><span id="ro-pos" class="ro-v num">recherche…</span></span>
+            <span class="ro-edit">Corriger</span>
+          </button>
+          <div id="where-edit" class="where-edit" hidden>
+            <label class="lbl" for="f-datetime">Date et heure</label>
+            <input id="f-datetime" type="datetime-local" class="num">
+            <p class="lbl">Position</p>
+            <div class="row-2">
+              <input id="f-lat" type="number" inputmode="decimal" step="any" placeholder="Latitude" class="num" aria-label="Latitude">
+              <input id="f-lon" type="number" inputmode="decimal" step="any" placeholder="Longitude" class="num" aria-label="Longitude">
+            </div>
+            <button type="button" class="btn btn-block" id="btn-gps">Reprendre la position GPS</button>
+            <p id="gps-status" class="hint"></p>
+          </div>
+        </section>
+
+        <section class="sec">
+          <h2 class="sec-title">Espèce observée</h2>
+          <div id="species-search-wrap">
+            <input id="species-filter" type="search" placeholder="Chercher une espèce (français, latin)" autocomplete="off" aria-label="Chercher une espèce">
+            <div id="species-recent" class="species-quick" hidden></div>
+          </div>
+          <div class="group-grid" id="group-chips" role="group" aria-label="Groupe"></div>
+          <div id="species-selected" class="species-selected" hidden></div>
+          <div id="species-picker" hidden>
+            <div id="species-quick" class="species-quick"></div>
+            <div class="row-2">
+              <button type="button" class="btn" id="btn-unknown">Je ne sais pas</button>
+              <button type="button" class="btn" id="btn-identify">Aide à l'identification</button>
+            </div>
+          </div>
+          <p class="lbl">Certitude</p>
+          <div class="seg seg-3" id="certitude-seg" role="group" aria-label="Certitude">
+            <button type="button" data-v="sûr">Sûr</button>
+            <button type="button" data-v="probable">Probable</button>
+            <button type="button" data-v="incertain">Incertain</button>
+          </div>
+          <details class="more">
+            <summary>Nombre d'individus</summary>
+            <input id="f-nombre" type="number" inputmode="numeric" min="1" step="1" value="1" class="num">
+          </details>
+        </section>
+
+        <section class="sec">
+          <h2 class="sec-title">Photo</h2>
+          <label class="photo-zone" id="photo-zone">
+            <svg class="drawing cam" viewBox="0 0 64 44" aria-hidden="true"><path class="b" d="M6 12 H18 L23 5 H41 L46 12 H58 V40 H6 Z"/><circle cx="32" cy="25" r="10"/><circle cx="32" cy="25" r="5" class="fine"/><path d="M50 18 h3"/></svg>
+            <span class="pz-main">Ajouter une photo</span>
+            <span class="pz-sub">Une photo vaut 2 points, et 1 de plus avec un repère de taille.</span>
+            <input id="f-photo" type="file" accept="image/*" capture="environment" hidden>
+          </label>
+          <div id="photo-preview" class="photo-preview" hidden>
+            <img alt="Photo de l'observation">
+            <p class="hint photo-date-hint" id="photo-date-hint" aria-live="polite"></p>
+            <button type="button" class="btn-link" id="btn-photo-remove">Retirer la photo</button>
+          </div>
+          <label class="check"><input type="checkbox" id="f-repere"> Repère de taille visible (règle, main…)</label>
+        </section>
+
+        <section class="sec">
+          <h2 class="sec-title">Lieu et conditions</h2>
+          <div class="field-row">
+            <label for="f-profondeur">Profondeur</label>
+            <span class="unit-input"><input id="f-profondeur" type="number" inputmode="decimal" min="0" step="0.5" class="num"><span>m</span></span>
+          </div>
+          <div class="field-row" data-only="peche">
+            <label for="f-longueur">Longueur</label>
+            <span class="unit-input"><input id="f-longueur" type="number" inputmode="decimal" min="0" step="0.5" class="num"><span>cm</span></span>
+          </div>
+          <div data-only="peche">
+            <p class="lbl">L'animal a été</p>
+            <div class="seg seg-2" id="devenir-seg">
+              <button type="button" data-v="relâché">Relâché</button>
+              <button type="button" data-v="gardé">Gardé</button>
+            </div>
+            <p class="hint">Cette appli ne remplace pas la déclaration officielle de tes prises (RecFishing, ou Catchmachine dans les parcs marins).</p>
+          </div>
+
+          <details class="more">
+            <summary class="more-sum">Autres détails<span class="sum-hint" data-only="plongee">température, fond, comportement, notes</span><span class="sum-hint" data-only="peche">méthode, poids, notes</span></summary>
+            <div data-only="plongee">
+              <div class="field-row">
+                <label for="f-temperature">Température de l'eau</label>
+                <span class="unit-input"><input id="f-temperature" type="number" inputmode="decimal" step="0.5" class="num"><span>°C</span></span>
+              </div>
+              <label class="lbl" for="f-fond">Type de fond</label>
+              <select id="f-fond">
+                <option value="">—</option>
+                <option>roche</option>
+                <option>sable</option>
+                <option>herbier (posidonie)</option>
+                <option>vase</option>
+                <option>coralligène</option>
+                <option>épave / structure artificielle</option>
+                <option>mixte</option>
+              </select>
+              <label class="lbl" for="f-comportement">Comportement</label>
+              <select id="f-comportement">
+                <option value="">—</option>
+                <option>nage</option>
+                <option>posé / caché</option>
+                <option>en banc</option>
+                <option>se nourrit</option>
+                <option>parade / reproduction</option>
+                <option>fuit</option>
+                <option>autre (voir notes)</option>
+              </select>
+            </div>
+            <div data-only="peche">
+              <p class="lbl">Méthode</p>
+              <div class="seg seg-4" id="methode-seg">
+                <button type="button" data-v="ligne">Ligne</button>
+                <button type="button" data-v="filet">Filet</button>
+                <button type="button" data-v="casier">Casier</button>
+                <button type="button" data-v="autre">Autre</button>
+              </div>
+              <div class="field-row">
+                <label for="f-poids">Poids</label>
+                <span class="unit-input"><input id="f-poids" type="number" inputmode="numeric" min="0" step="1" class="num"><span>g</span></span>
+              </div>
+            </div>
+            <label class="lbl" for="f-notes">Notes</label>
+            <textarea id="f-notes" rows="3"></textarea>
+          </details>
+        </section>
+
+        <div id="form-error" class="error" role="alert" hidden></div>
+        <button type="button" class="btn-link danger" id="btn-delete" hidden>Supprimer cette fiche</button>
+        <button type="button" class="btn-link" id="btn-discard" hidden>Vider la fiche et recommencer</button>
+      </form>
+      <div class="savebar">
+        <button type="submit" form="obs-form" class="btn-save" id="btn-save">Enregistrer l'observation</button>
+      </div>
+    </section>
+
+    <!-- Carnet d'espèces -->
+    <section id="view-carnet" class="view" hidden>
+      <div class="stats-plain carnet-head">
+        <div>
+          <div class="stat" id="carnet-count">0 / 0</div>
+          <div class="muted small">espèces dans ton carnet</div>
+        </div>
+        <div>
+          <div class="stat sun" id="carnet-points">0</div>
+          <div class="muted small">points</div>
+        </div>
+      </div>
+      <p class="medal-legend" id="medal-legend"></p>
+      <details class="rules">
+        <summary>Comment gagner des points ?</summary>
+        <ul class="plain small" id="rules-list"></ul>
+      </details>
+      <div id="carnet-groups"></div>
+    </section>
+
+    <!-- Réglages -->
+    <section id="view-settings" class="view" hidden>
+      <section class="sec">
+        <h2 class="sec-title">Mon profil</h2>
+        <div class="seg seg-3" id="settings-role">
+          <button type="button" data-role="plongee">Plongeur</button>
+          <button type="button" data-role="peche">Pêcheur</button>
+          <button type="button" data-role="both">Les deux</button>
+        </div>
+      </section>
+      <section class="sec">
+        <h2 class="sec-title">Position exportée</h2>
+        <p class="sec-txt">Précision de la position dans les fichiers exportés. La position exacte reste toujours sur ce téléphone.</p>
+        <select id="settings-precision" aria-label="Précision de la position exportée">
+          <option value="0.01">Zone d'environ 1 km</option>
+          <option value="0.05">Zone d'environ 5 km (recommandé)</option>
+          <option value="0.1">Zone d'environ 10 km</option>
+          <option value="0">Position exacte (déconseillé)</option>
+        </select>
+      </section>
+      <section class="sec">
+        <h2 class="sec-title">Exporter mes fiches</h2>
+        <p class="sec-txt" id="export-summary"></p>
+        <div class="col">
+          <button class="btn primary" id="btn-export-csv">Exporter en CSV</button>
+          <button class="btn" id="btn-export-zip">Exporter CSV + photos (.zip)</button>
+        </div>
+        <p class="sec-txt">Le fichier CSV s'ouvre dans Excel ou LibreOffice. Ses colonnes suivent le standard Darwin Core utilisé par les bases de données de biodiversité. Envoie-le toi-même au laboratoire ou à l'association de ton choix.</p>
+        <p class="sec-txt"><strong>Pense à exporter régulièrement.</strong> Les fiches ne sont gardées que sur ce téléphone. Sur iPhone, Safari peut effacer les données d'un site non ouvert pendant 7 jours : ajoute l'appli à l'écran d'accueil pour l'éviter, et fais une sauvegarde de ton carnet (ci-dessous).</p>
+      </section>
+      <section class="sec">
+        <h2 class="sec-title">Sauvegarder mon carnet</h2>
+        <p class="sec-txt">Un fichier avec toutes tes fiches, sorties et photos, pour les retrouver sur un autre téléphone. Il contient tes positions exactes : garde-le pour toi (Fichiers, Drive, iCloud, mail à toi-même).</p>
+        <div class="col">
+          <button class="btn" id="btn-backup">Sauvegarder mon carnet</button>
+          <button class="btn" id="btn-restore">Restaurer une sauvegarde</button>
+        </div>
+        <input type="file" id="restore-file" accept=".zip,application/zip" hidden>
+        <p class="hint" id="backup-status"></p>
+      </section>
+      <section class="sec">
+        <h2 class="sec-title">Photos de référence</h2>
+        <p class="sec-txt">Les photos qui aident à reconnaître les espèces viennent de Wikimedia Commons. Télécharge-les une fois avec du réseau (quelques Mo) pour les avoir sans connexion, même au large.</p>
+        <button class="btn btn-block" id="btn-photos-offline">Télécharger les photos</button>
+        <p class="hint" id="photos-offline-status"></p>
+      </section>
+      <section class="sec about">
+        <h2 class="sec-title">À propos</h2>
+        <p class="sec-txt">Cette appli est un outil de collecte : elle n'analyse rien et ne tire aucune conclusion. L'analyse reste aux scientifiques.</p>
+        <p class="sec-txt">Liste d'espèces de départ (<span id="species-total"></span> espèces), noms scientifiques vérifiés dans le registre mondial WoRMS. <strong>Liste encore à valider par un spécialiste.</strong></p>
+        <p class="sec-txt">Cette appli n'affiche aucune règle de pêche et ne remplace pas la déclaration obligatoire des prises de pêche de loisir (RecFishing, ou Catchmachine dans les parcs marins de Méditerranée). Pour la réglementation de la pêche de loisir, consulte les sources officielles (DIRM Méditerranée, affaires maritimes).</p>
+        <p class="sec-txt muted">Version <span id="app-version"></span></p>
+      </section>
+      <section class="sec">
+        <button class="btn-link danger" id="btn-wipe">Effacer toutes mes données</button>
+      </section>
+    </section>
+  </main>
+
+  <!-- Aide à l'identification -->
+  <div id="identify-modal" class="modal" hidden>
+    <div class="modal-box">
+      <div class="modal-head">
+        <button type="button" class="btn-link head-link" id="identify-back">‹ Retour</button>
+        <strong id="identify-title" class="modal-title">Identifier</strong>
+        <button type="button" class="btn-link head-link" id="identify-close">Fermer</button>
+      </div>
+      <input id="identify-search" type="search" placeholder="Chercher un nom (français ou latin)">
+      <div id="identify-body"></div>
+    </div>
+  </div>
+
+  <!-- Fin de sortie -->
+  <div id="sortie-modal" class="modal" hidden>
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong id="sortie-title" class="modal-title">Terminer la sortie</strong>
+        <button type="button" class="btn-link head-link" id="sortie-cancel">Annuler</button>
+      </div>
+      <p id="sortie-summary" class="hint"></p>
+      <p class="hint">Mets l'heure où tu as vraiment commencé, souvent avant la première fiche.</p>
+      <label class="lbl" for="s-debut">Début</label>
+      <input id="s-debut" type="datetime-local" class="num">
+      <label class="lbl" for="s-fin">Fin</label>
+      <input id="s-fin" type="datetime-local" class="num">
+      <div data-sortie-only="peche">
+        <label class="lbl" for="s-engins">Lignes, filets ou casiers utilisés en même temps</label>
+        <span class="unit-input"><input id="s-engins" type="number" inputmode="numeric" min="0" step="1" class="num"><span>nb</span></span>
+      </div>
+      <div data-sortie-only="plongee">
+        <label class="lbl" for="s-profmax">Profondeur maximale</label>
+        <span class="unit-input"><input id="s-profmax" type="number" inputmode="decimal" min="0" step="0.5" class="num"><span>m</span></span>
+      </div>
+      <label class="lbl" for="s-notes">Notes sur la sortie (facultatif)</label>
+      <textarea id="s-notes" rows="2" placeholder="Météo, état de la mer, site…"></textarea>
+      <div id="sortie-error" class="error" role="alert" hidden></div>
+      <button type="button" class="btn primary btn-block" id="sortie-save">Enregistrer la sortie</button>
+    </div>
+  </div>
+
+  <div id="celebrate" class="celebrate" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+
+  <nav class="tabbar" id="tabbar" hidden>
+    <button data-go="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 L12 4 L20 11 M6 10 V20 H18 V10"/></svg>Accueil</button>
+    <button data-go="form"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nouvelle</button>
+    <button data-go="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/></svg>Fiches</button>
+    <button data-go="carnet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14"/></svg>Carnet</button>
+    <button data-go="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Réglages</button>
+  </nav>
+
+  <script src="js/species.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/drawings.js"></script>
+  <script src="js/photos.js"></script>
+  <script src="js/exif.js"></script>
+  <script src="js/backup.js"></script>
+  <script src="js/conseils.js"></script>
+  <script src="js/mascot.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
