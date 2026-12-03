@@ -110,9 +110,21 @@
   }
 
   // Petit retour au toucher (Android ; iPhone l'ignore). Jamais de son.
+  // Petite vibration. Android : navigator.vibrate. iPhone (Safari 18 et plus) n'a
+  // pas cette fonction : on touche un interrupteur caché (<input switch>), ce qui
+  // donne un léger retour haptique. Doit être appelé pendant un geste de l'utilisateur.
+  let hapticLabel = null;
   function vibrate(ms) {
     try {
-      if (navigator.vibrate) navigator.vibrate(ms);
+      if (navigator.vibrate) return void navigator.vibrate(ms);
+      if (!hapticLabel) {
+        hapticLabel = document.createElement("label");
+        hapticLabel.className = "haptic";
+        hapticLabel.setAttribute("aria-hidden", "true");
+        hapticLabel.innerHTML = '<input type="checkbox" switch tabindex="-1">';
+        document.body.appendChild(hapticLabel);
+      }
+      hapticLabel.click();
     } catch (e) {
       /* rien */
     }
@@ -472,6 +484,7 @@
     const go = !cancel && s.nb && (Math.abs(s.dx) > s.W * 0.28 || (Math.abs(v) > 0.45 && Math.abs(s.dx) > 30));
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     s.settling = true;
+    if (go) vibrate(12); // pendant le geste : obligatoire pour l'iPhone
     setX(go ? -s.dir * s.W : 0, !reduce);
     setTimeout(
       () => {

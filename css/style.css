@@ -833,3 +833,5 @@ body.no-scroll { overflow: hidden; }
 #app { position: relative; touch-action: pan-y; }
 body.swiping { overflow-x: hidden; }
 body.swiping #app { overflow-x: clip; }
+/* Interrupteur caché qui sert seulement au retour haptique de l'iPhone */
+.haptic { position: fixed; left: -100px; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
