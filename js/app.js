@@ -382,51 +382,110 @@
   });
 
   // ---------- Glisser pour changer d'écran ----------
-  // Un glissement horizontal net passe à l'onglet voisin, comme un toucher sur
-  // la barre du bas. Jamais depuis un champ de saisie, une zone qui défile de
-  // côté, ni quand une fenêtre (planche, célébration) est ouverte.
+  // L'écran suit le doigt et l'écran voisin arrive à côté, comme un livre qu'on
+  // feuillette. Jamais depuis un champ de saisie, ni quand une fenêtre (planche,
+  // célébration) est ouverte. Les 24 px du bord gauche restent au geste « retour ».
   const SWIPE_ORDER = ["home", "form", "list", "carnet", "settings"];
-  let swipe = null;
+  const RENDER = { home: () => renderHome(), list: () => renderList(), carnet: () => renderCarnet(), settings: () => renderSettings() };
+  let sw = null;
   function swipeBlocked(target) {
     if ($("#tabbar").hidden || !$("#plate").hidden || !$("#celebrate").hidden) return true;
-    if (target.closest("input, textarea, select, [contenteditable], .no-swipe")) return true;
-    for (let el = target; el && el !== document.body; el = el.parentElement) {
-      if (el.scrollWidth > el.clientWidth + 2 && /(auto|scroll)/.test(getComputedStyle(el).overflowX)) return true;
-    }
-    return false;
+    return !!target.closest("input, textarea, select, [contenteditable], .no-swipe");
   }
-  $("#app").addEventListener(
+  function currentView() {
+    const b = $("#tabbar button.active");
+    return b ? b.dataset.go : null;
+  }
+  function placeNeighbor(view) {
+    if (sw.nb && sw.nbView === view) return;
+    if (sw.nb) resetEl(sw.nb, true);
+    sw.nb = null;
+    sw.nbView = view;
+    if (!view) return;
+    const el = $(`#view-${view}`);
+    const main = $("#app");
+    const mainTop = main.getBoundingClientRect().top + window.scrollY;
+    el.hidden = false;
+    el.style.position = "absolute";
+    el.style.left = sw.cur.offsetLeft + "px";
+    el.style.width = sw.cur.offsetWidth + "px";
+    el.style.top = sw.cur.offsetTop + Math.max(0, window.scrollY - mainTop - sw.cur.offsetTop) + "px";
+    if (RENDER[view]) RENDER[view]();
+    sw.nb = el;
+  }
+  function resetEl(el, hide) {
+    el.style.cssText = "";
+    if (hide) el.hidden = true;
+  }
+  function setX(dx, animate) {
+    const tr = animate ? "transform 220ms cubic-bezier(.2,.8,.3,1)" : "none";
+    sw.cur.style.transition = tr;
+    sw.cur.style.transform = `translateX(${dx}px)`;
+    if (sw.nb) {
+      sw.nb.style.transition = tr;
+      sw.nb.style.transform = `translateX(${dx + (sw.dir > 0 ? sw.W : -sw.W)}px)`;
+    }
+  }
+  const appEl = $("#app");
+  appEl.addEventListener(
     "touchstart",
     (e) => {
+      if (sw && sw.settling) return;
       const t = e.touches[0];
-      // Les 24 px du bord gauche restent au geste « retour » du téléphone.
-      swipe = e.touches.length === 1 && t.clientX > 24 && !swipeBlocked(e.target) ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
+      const cur = currentView();
+      sw = e.touches.length === 1 && t.clientX > 24 && cur && !swipeBlocked(e.target) ? { x: t.clientX, y: t.clientY, t: Date.now(), lock: null, view: cur } : null;
     },
     { passive: true }
   );
-  $("#app").addEventListener(
-    "touchend",
+  appEl.addEventListener(
+    "touchmove",
     (e) => {
-      if (!swipe) return;
-      const t = e.changedTouches[0];
-      const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
-      const fast = Date.now() - swipe.at < 700;
-      swipe = null;
-      if (!fast || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return;
-      const cur = ($("#tabbar button.active") || {}).dataset;
-      const i = SWIPE_ORDER.indexOf(cur && cur.go);
-      const next = SWIPE_ORDER[i + (dx < 0 ? 1 : -1)];
-      if (i < 0 || !next) return;
-      $(`#tabbar [data-go="${next}"]`).click();
-      const v = $(`#view-${next}`);
-      if (v) {
-        v.classList.remove("slide-from-left", "slide-from-right");
-        void v.offsetWidth;
-        v.classList.add(dx < 0 ? "slide-from-right" : "slide-from-left");
+      if (!sw || sw.settling) return;
+      const t = e.touches[0];
+      const dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+      if (sw.lock === null) {
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          sw.lock = "x";
+          sw.cur = $(`#view-${sw.view}`);
+          sw.W = window.innerWidth;
+          document.body.classList.add("swiping");
+        } else if (Math.abs(dy) > 10) sw = null;
+        if (!sw || sw.lock !== "x") return;
       }
+      if (e.cancelable) e.preventDefault();
+      const i = SWIPE_ORDER.indexOf(sw.view);
+      sw.dir = dx < 0 ? 1 : -1;
+      placeNeighbor(SWIPE_ORDER[i + sw.dir] || null);
+      // Au bout de la liste, l'écran résiste au lieu de partir.
+      sw.dx = sw.nb ? dx : dx * 0.25;
+      sw.lastX = t.clientX;
+      sw.lastT = Date.now();
+      setX(sw.dx, false);
     },
-    { passive: true }
+    { passive: false }
   );
+  function endSwipe(cancel) {
+    if (!sw || sw.settling) return;
+    if (sw.lock !== "x") return (sw = null);
+    const s = sw;
+    const v = (s.dx || 0) / Math.max(1, Date.now() - s.t);
+    const go = !cancel && s.nb && (Math.abs(s.dx) > s.W * 0.28 || (Math.abs(v) > 0.45 && Math.abs(s.dx) > 30));
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    s.settling = true;
+    setX(go ? -s.dir * s.W : 0, !reduce);
+    setTimeout(
+      () => {
+        resetEl(s.cur, false);
+        if (s.nb) resetEl(s.nb, !go);
+        document.body.classList.remove("swiping");
+        sw = null;
+        if (go) $(`#tabbar [data-go="${s.nbView}"]`).click();
+      },
+      reduce ? 0 : 230
+    );
+  }
+  appEl.addEventListener("touchend", () => endSwipe(false), { passive: true });
+  appEl.addEventListener("touchcancel", () => endSwipe(true), { passive: true });
 
   // ---------- Premier lancement ----------
   $("#role-choices").addEventListener("click", async (e) => {

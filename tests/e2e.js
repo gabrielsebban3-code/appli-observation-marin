@@ -197,7 +197,8 @@ function auditInPage() {
           const r = el.getBoundingClientRect();
           const x = r.left + r.width / 2, y = r.top + Math.min(r.height / 2, 40);
           const mk = (cx) => new Touch({ identifier: 1, target: el, clientX: cx, clientY: y });
-          el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [mk(x)], changedTouches: [mk(x)] }));
+          el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, cancelable: true, touches: [mk(x)], changedTouches: [mk(x)] }));
+          for (let k = 1; k <= 6; k++) el.dispatchEvent(new TouchEvent("touchmove", { bubbles: true, cancelable: true, touches: [mk(x + (dx * k) / 6)], changedTouches: [mk(x + (dx * k) / 6)] }));
           el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [mk(x + dx)] }));
         },
         [sel, dx]
@@ -205,16 +206,16 @@ function auditInPage() {
     const cur = () => page.evaluate(() => document.querySelector("#tabbar button.active").dataset.go);
     await page.click('#tabbar [data-go="home"]');
     await swipe("#view-home .scene", -150);
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(400);
     const a = await cur();
     await swipe("#view-form h2", -150);
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(400);
     const b = await cur();
     await swipe("#view-list", 150);
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(400);
     const c = await cur();
     await swipe("#species-filter", -150);
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(400);
     const d = await cur();
     check("glisser : accueil → saisie → fiches → saisie", a === "form" && b === "list" && c === "form", `${a}, ${b}, ${c}`);
     check("glisser : ignoré depuis un champ de saisie", d === "form", d);
