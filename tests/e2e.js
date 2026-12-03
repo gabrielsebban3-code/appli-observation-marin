@@ -6,6 +6,7 @@
  *  - aucune erreur JavaScript ;
  *  - une fiche complète se saisit et s'enregistre (nombre de touchers compté) ;
  *  - la planche de l'espèce s'ouvre, se lit et se ferme ;
+ *  - glisser le doigt change d'onglet, sauf depuis un champ ;
  *  - l'appli s'ouvre hors réseau une fois installée (service worker) ;
  *  - zones tactiles visibles d'au moins 48 px ;
  *  - contraste du texte d'au moins 4,5:1 (sur la couleur de fond réelle) ;
@@ -177,6 +178,46 @@ function auditInPage() {
         await page.screenshot({ path: path.join(OUT, `${size.name}-${v}.png`) });
       }
     }
+    await ctx.close();
+  }
+
+  // Glisser le doigt pour changer d'onglet ; jamais depuis un champ de saisie.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
+    await page.route(/wikimedia/, (r) => r.abort());
+    await page.goto(base);
+    await page.evaluate(() => DB.setSetting("privacySeen", true));
+    await page.reload();
+    await page.waitForTimeout(400);
+    const swipe = (sel, dx) =>
+      page.evaluate(
+        ([sel, dx]) => {
+          const el = document.querySelector(sel);
+          const r = el.getBoundingClientRect();
+          const x = r.left + r.width / 2, y = r.top + Math.min(r.height / 2, 40);
+          const mk = (cx) => new Touch({ identifier: 1, target: el, clientX: cx, clientY: y });
+          el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [mk(x)], changedTouches: [mk(x)] }));
+          el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [mk(x + dx)] }));
+        },
+        [sel, dx]
+      );
+    const cur = () => page.evaluate(() => document.querySelector("#tabbar button.active").dataset.go);
+    await page.click('#tabbar [data-go="home"]');
+    await swipe("#view-home .scene", -150);
+    await page.waitForTimeout(250);
+    const a = await cur();
+    await swipe("#view-form h2", -150);
+    await page.waitForTimeout(250);
+    const b = await cur();
+    await swipe("#view-list", 150);
+    await page.waitForTimeout(250);
+    const c = await cur();
+    await swipe("#species-filter", -150);
+    await page.waitForTimeout(250);
+    const d = await cur();
+    check("glisser : accueil → saisie → fiches → saisie", a === "form" && b === "list" && c === "form", `${a}, ${b}, ${c}`);
+    check("glisser : ignoré depuis un champ de saisie", d === "form", d);
     await ctx.close();
   }
 

@@ -828,3 +828,10 @@ body.no-scroll { overflow: hidden; }
   .say-hand { font-size: 1.15rem; }
   .say-hand strong { font-size: 1.3rem; }
 }
+
+/* Glisser entre les onglets : l'écran arrive du côté du geste (180 ms) */
+@keyframes slide-from-right { from { opacity: .4; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes slide-from-left { from { opacity: .4; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+.view.slide-from-right { animation: slide-from-right 180ms ease-out; }
+.view.slide-from-left { animation: slide-from-left 180ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .view.slide-from-right, .view.slide-from-left { animation: none; } }

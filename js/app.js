@@ -381,6 +381,53 @@
     } else show(go.dataset.go);
   });
 
+  // ---------- Glisser pour changer d'écran ----------
+  // Un glissement horizontal net passe à l'onglet voisin, comme un toucher sur
+  // la barre du bas. Jamais depuis un champ de saisie, une zone qui défile de
+  // côté, ni quand une fenêtre (planche, célébration) est ouverte.
+  const SWIPE_ORDER = ["home", "form", "list", "carnet", "settings"];
+  let swipe = null;
+  function swipeBlocked(target) {
+    if ($("#tabbar").hidden || !$("#plate").hidden || !$("#celebrate").hidden) return true;
+    if (target.closest("input, textarea, select, [contenteditable], .no-swipe")) return true;
+    for (let el = target; el && el !== document.body; el = el.parentElement) {
+      if (el.scrollWidth > el.clientWidth + 2 && /(auto|scroll)/.test(getComputedStyle(el).overflowX)) return true;
+    }
+    return false;
+  }
+  $("#app").addEventListener(
+    "touchstart",
+    (e) => {
+      const t = e.touches[0];
+      // Les 24 px du bord gauche restent au geste « retour » du téléphone.
+      swipe = e.touches.length === 1 && t.clientX > 24 && !swipeBlocked(e.target) ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
+    },
+    { passive: true }
+  );
+  $("#app").addEventListener(
+    "touchend",
+    (e) => {
+      if (!swipe) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+      const fast = Date.now() - swipe.at < 700;
+      swipe = null;
+      if (!fast || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return;
+      const cur = ($("#tabbar button.active") || {}).dataset;
+      const i = SWIPE_ORDER.indexOf(cur && cur.go);
+      const next = SWIPE_ORDER[i + (dx < 0 ? 1 : -1)];
+      if (i < 0 || !next) return;
+      $(`#tabbar [data-go="${next}"]`).click();
+      const v = $(`#view-${next}`);
+      if (v) {
+        v.classList.remove("slide-from-left", "slide-from-right");
+        void v.offsetWidth;
+        v.classList.add(dx < 0 ? "slide-from-right" : "slide-from-left");
+      }
+    },
+    { passive: true }
+  );
+
   // ---------- Premier lancement ----------
   $("#role-choices").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-role]");
