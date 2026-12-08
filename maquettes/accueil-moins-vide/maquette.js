@@ -4,6 +4,7 @@
   const V = (q.get("v") || "A").toUpperCase();
   const FULL = q.get("etat") === "rempli";
   document.body.dataset.v = V;
+  document.body.dataset.pal = q.get("pal") || "actuelle";
   if (q.get("shot")) document.body.classList.add("shot");
 
   const sp = (sci) => SPECIES.find((s) => s.sci === sci);
@@ -68,7 +69,7 @@
 
   // ---------- C : la planche illustrée ----------
   const STRIP = SLOTS.slice(0, 5);
-  const posi = `<svg class="posi" viewBox="0 0 64 32" aria-hidden="true"><path d="M4 30 C 20 27, 44 31, 60 28" fill="none" stroke="#0f4c5c" stroke-width="1.6"/><g fill="none" stroke="#2d6a4f" stroke-width="1.6" stroke-linecap="round"><path d="M20 29 C 20 18, 24 10, 28 4"/><path d="M26 29 C 27 20, 32 14, 36 8"/><path d="M32 29 C 33 22, 38 18, 42 14" stroke-dasharray="2 3"/><path d="M38 29 C 40 24, 44 22, 48 22" stroke-dasharray="2 3"/></g></svg>`;
+  const posi = `<svg class="posi" viewBox="0 0 64 32" aria-hidden="true"><path d="M4 30 C 20 27, 44 31, 60 28" fill="none" style="stroke:var(--navy)" stroke-width="1.6"/><g fill="none" style="stroke:var(--blade)" stroke-width="1.6" stroke-linecap="round"><path d="M20 29 C 20 18, 24 10, 28 4"/><path d="M26 29 C 27 20, 32 14, 36 8"/><path d="M32 29 C 33 22, 38 18, 42 14" stroke-dasharray="2 3"/><path d="M38 29 C 40 24, 44 22, 48 22" stroke-dasharray="2 3"/></g></svg>`;
   document.getElementById("C").innerHTML = `
     <div class="scene">${Scene.planche()}<h2 class="title">${FULL ? "Te revoilà !" : "Ce que tu vois sous l'eau compte."}<em>${FULL ? "Qu'as-tu vu aujourd'hui ?" : `Chaque fiche aide les chercheurs à suivre la mer.`}</em></h2></div>
     ${BTN}

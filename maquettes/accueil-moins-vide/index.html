@@ -127,6 +127,17 @@
   .lastf .drawing { width: 52px; height: 26px; color: var(--navy); --fill: var(--sea-soft); flex: none; }
 
   .lastf .btn-link, .ledger .btn-link { min-height: 0; display: inline; }
+
+  /* ---------- Palettes (?pal=) ---------- */
+  body { --accent: var(--save); --water1: #e3eee9; --water2: #d3e5df; --sand: #efe6d6; --ghost: #a9aca6; --blade: #2d6a4f; }
+  body[data-pal="mediterranee"] { --paper: #fbfaf6; --sheet: #ffffff; --ink: #1c2733; --muted: #4a5260; --rule: #d9dde3; --rule-soft: #eceef1; --navy: #1d3f7a; --navy-soft: #e3eaf5; --sea: #2a5ea8; --sea-soft: #e1eaf6; --kelp: #2a5ea8; --save: #1d3f7a; --save-dark: #10264d; --save-ink: #ffffff; --accent: #b5781a; --water1: #e6eef8; --water2: #d4e2f3; --sand: #f2ead8; --ghost: #a3a9b3; --blade: #3d7a5c; --track: #eef0f3; }
+  body[data-pal="posidonie"] { --paper: #f3f1e7; --sheet: #fbfaf3; --ink: #1f2b24; --muted: #4b5249; --rule: #d8d5c3; --rule-soft: #e8e5d6; --navy: #1f4d3a; --navy-soft: #e0eadf; --sea: #3a6b4a; --sea-soft: #dfeadc; --kelp: #3a6b4a; --save: #b4552a; --save-dark: #7c3618; --save-ink: #fff8ee; --accent: #b4552a; --water1: #e4ede2; --water2: #d3e3d2; --sand: #ebe5cf; --ghost: #a5aa9e; --blade: #2f6b3f; --track: #ebe8da; }
+  body[data-pal="corail"] { --paper: #fcf5ee; --sheet: #fffaf5; --ink: #33272a; --muted: #5a4d4a; --rule: #e6d6c8; --rule-soft: #f1e6dc; --navy: #7a2e22; --navy-soft: #f5e3dc; --sea: #1d6766; --sea-soft: #dcecea; --kelp: #1d6766; --save: #c4462c; --save-dark: #8a2c19; --save-ink: #ffffff; --accent: #c4462c; --water1: #e2efed; --water2: #cfe4e1; --sand: #f3e4d3; --ghost: #b0a7a2; --blade: #1d6766; --track: #f3e9df; }
+  body[data-pal="ardoise"] { --paper: #eef1f2; --sheet: #f8fafa; --ink: #1b2730; --muted: #47525a; --rule: #d3d9dc; --rule-soft: #e3e8ea; --navy: #20384a; --navy-soft: #dde6ec; --sea: #2f5f73; --sea-soft: #dbe7ec; --kelp: #2f5f73; --save: #f2b632; --save-dark: #b57f0c; --save-ink: #1b2730; --accent: #b57f0c; --water1: #e2eaee; --water2: #cfdde4; --sand: #e6e3da; --ghost: #a1a9ae; --blade: #3f6f5a; --track: #e3e8ea; }
+  .slot .drawing, .strip-carnet .drawing { color: var(--ghost); }
+  .slot .tag { color: var(--accent); border-color: var(--accent); }
+  .vA .gbar .fill { background: var(--accent); }
+  .ledger .warn .serif-num { color: var(--accent); }
   /* Sélecteur de maquette (masqué sur les captures) */
   .switch { position: fixed; top: 6px; left: 6px; z-index: 20; font-size: 12px; background: #fff; border: 1px solid var(--rule); padding: 4px 6px; }
   body.shot .switch { display: none; }
