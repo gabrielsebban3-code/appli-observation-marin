@@ -25,11 +25,12 @@
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
   // ---------- A : le carnet à remplir ----------
-  const bar = (label, n, of) => `<div class="gbar"><span>${label}</span><span class="track"><span class="fill" style="width:${(100 * n / of).toFixed(1)}%"></span></span><span class="n">${n}/${of}</span></div>`;
+  const gk = (g) => g === "poisson" ? "poisson" : g === "cephalopode" ? "ceph" : "crust";
+  const bar = (label, n, of, g) => `<div class="gbar g-${g}"><span>${label}</span><span class="track"><span class="fill" style="width:${(100 * n / of).toFixed(1)}%"></span></span><span class="n">${n}/${of}</span></div>`;
   const slot = (s, i) => {
     const f = FOUND.has(s.sci);
     const tag = s.alien ? `<span class="tag">invasive</span>` : "";
-    return `<div class="slot${f ? " found" : ""}">${D(s)}<span class="nm">${s.fr}</span>${f ? `<span class="no">noté le ${["6 déc.", "6 déc.", "29 nov.", "22 nov."][[...FOUND].indexOf(s.sci)]}</span>` : `<span class="no">${s.sci}</span>`}${tag}</div>`;
+    return `<div class="slot g-${gk(s.group)}${f ? " found" : ""}">${D(s)}<span class="nm">${s.fr}</span>${f ? `<span class="no">noté le ${["6 déc.", "6 déc.", "29 nov.", "22 nov."][[...FOUND].indexOf(s.sci)]}</span>` : `<span class="no">${s.sci}</span>`}${tag}</div>`;
   };
   document.getElementById("A").innerHTML = `
     <div class="greet-mini">${Mascot.svg(FULL ? "content" : "accueil")}
@@ -38,7 +39,7 @@
     <section class="rub">
       <div class="rub-head"><h2>Mon carnet</h2><button class="btn-link">Tout voir</button></div>
       <div class="count"><span class="serif-num">${nFound}</span><span class="of">/ ${total} espèces notées</span></div>
-      <div class="gbars">${bar("Poissons", FULL ? 4 : 0, fish)}${bar("Crustacés", FULL ? 2 : 0, crust)}${bar("Céphalopodes", FULL ? 1 : 0, ceph)}</div>
+      <div class="gbars">${bar("Poissons", FULL ? 4 : 0, fish, "poisson")}${bar("Crustacés", FULL ? 2 : 0, crust, "crust")}${bar("Céphalopodes", FULL ? 1 : 0, ceph, "ceph")}</div>
       <div class="slots">${SLOTS.map(slot).join("")}</div>
       <div class="foot small muted"><span>${FULL ? "Quelques espèces courantes, pour commencer" : "Quelques espèces courantes, pour commencer"}</span></div>
     </section>

@@ -138,6 +138,22 @@
   .slot .tag { color: var(--accent); border-color: var(--accent); }
   .vA .gbar .fill { background: var(--accent); }
   .ledger .warn .serif-num { color: var(--accent); }
+
+  /* Palette « Eau claire et bouée » : chaque couleur = une chose de l'appli.
+     Fond = eau claire peu profonde ; texte = bleu des profondeurs ; turquoise = mi-profondeur (liens, repères) ;
+     orange bouée = la seule action (Nouvelle observation) ; une couleur par groupe :
+     poissons = bleu pleine eau, crustacés = ocre de carapace, céphalopodes = sépia (l'encre de la seiche). */
+  body[data-pal="bouee"] { --paper: #edf4f3; --sheet: #ffffff; --ink: #13293d; --muted: #46576a; --rule: #cddcdc; --rule-soft: #dfe9e9; --navy: #0b3a5c; --navy-soft: #dde9f2; --sea: #22707f; --sea-soft: #d9ecee; --kelp: #22707f; --save: #c94619; --save-dark: #8f2f0d; --save-ink: #ffffff; --accent: #a8261b; --ghost: #9fb0b3; --track: #e2ecec;
+    --g-poisson: #2463a6; --g-poisson-soft: #dce8f5; --g-crust: #9a5f12; --g-crust-soft: #f3e6cf; --g-ceph: #6b4a35; --g-ceph-soft: #eee2d8; }
+  body[data-pal="bouee"] .slot.found .drawing { color: var(--g); --fill: var(--g-soft); }
+  body[data-pal="bouee"] .slot.found { background: var(--sheet); box-shadow: inset 0 3px 0 var(--g); }
+  body[data-pal="bouee"] .slot.found .no { color: var(--g); }
+  body[data-pal="bouee"] .vA .gbar .fill { background: var(--g); }
+  body[data-pal="bouee"] .vA .gbar > span:first-child::before { content: ""; display: inline-block; width: 9px; height: 9px; background: var(--g); margin-right: 6px; vertical-align: 1px; }
+  body[data-pal="bouee"] .tipline { border-left-color: var(--sea); }
+  .g-poisson { --g: var(--g-poisson, var(--sea)); --g-soft: var(--g-poisson-soft, var(--sea-soft)); }
+  .g-crust { --g: var(--g-crust, var(--sea)); --g-soft: var(--g-crust-soft, var(--sea-soft)); }
+  .g-ceph { --g: var(--g-ceph, var(--sea)); --g-soft: var(--g-ceph-soft, var(--sea-soft)); }
   /* Sélecteur de maquette (masqué sur les captures) */
   .switch { position: fixed; top: 6px; left: 6px; z-index: 20; font-size: 12px; background: #fff; border: 1px solid var(--rule); padding: 4px 6px; }
   body.shot .switch { display: none; }
@@ -168,6 +184,7 @@
   <script src="../../js/species.js"></script>
   <script src="../../js/drawings.js"></script>
   <script src="../../js/mascot.js"></script>
+  <script src="palette.js"></script>
   <script src="scene.js"></script>
   <script src="maquette.js"></script>
 </body>
