@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Accueil moins vide : 3 propositions (maquette)</title>
+<link rel="stylesheet" href="../../css/style.css">
+<style>
+  /*
+   * Trois propositions pour un accueil moins vide (demande de Gabriel, 2026-12-08).
+   * Même direction : papier crème, bleu marine / bleu-vert / vert algue, une seule
+   * couleur chaude (terre cuite) sur le gros bouton, coins 3 px, deux polices
+   * (Fraunces pour les titres, Atkinson Hyperlegible pour le texte).
+   * ?v=A|B|C  &etat=vide|rempli
+   */
+  body { padding-bottom: calc(var(--tabbar-h) + 16px); }
+  .topbar-row { padding-right: 0; }
+  .topbar h1 { font-size: 1.3rem; }
+  main { padding-top: 10px; }
+  .v { display: none; } body[data-v="A"] .vA, body[data-v="B"] .vB, body[data-v="C"] .vC { display: block; }
+
+  /* Gros bouton (inchangé) */
+  .btn-new {
+    display: flex; align-items: center; gap: 14px; width: 100%; min-height: 84px; margin: 12px 0 4px; padding: 12px 16px;
+    background: var(--save); color: var(--save-ink); border: 0; border-bottom: 4px solid var(--save-dark); border-radius: var(--radius);
+    font: inherit; text-align: left; cursor: pointer; position: relative; z-index: 2;
+  }
+  .btn-new .plus { flex: none; width: 48px; height: 48px; border: 2px solid var(--save-ink); border-radius: var(--radius); display: grid; place-items: center; }
+  .btn-new .plus svg { width: 26px; height: 26px; stroke: var(--save-ink); stroke-width: 3; stroke-linecap: round; }
+  .btn-new .t1 { display: block; font-family: var(--serif); font-size: 1.45rem; font-weight: 640; line-height: 1.1; font-variation-settings: "SOFT" 100; }
+  .btn-new .t2 { display: block; font-size: .92rem; margin-top: 3px; opacity: .95; }
+
+  .rub { border-top: 2px solid var(--navy); padding: 12px 0 10px; margin-top: 14px; }
+  .rub-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .rub-head h2 { margin: 0; font-size: 1.22rem; }
+  .kicker { font-family: var(--serif); font-style: italic; color: var(--sea); font-size: .95rem; }
+  .btn-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--navy); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .muted { color: var(--muted); }
+  .small { font-size: .9rem; }
+  .serif-num { font-family: var(--serif); font-variant-numeric: lining-nums tabular-nums; font-weight: 600; color: var(--navy); }
+
+  /* Petite note du personnage, sans bulle */
+  .greet-mini { display: flex; align-items: center; gap: 10px; }
+  .greet-mini .mascot { width: 58px; height: auto; flex: none; }
+  .greet-mini p { margin: 0; line-height: 1.3; }
+  .greet-mini strong { font-family: var(--serif); color: var(--navy); font-size: 1.12rem; font-weight: 640; display: block; }
+
+  /* ================= A : le carnet à remplir ================= */
+  .vA .count { display: flex; align-items: baseline; gap: 8px; margin: 6px 0 8px; }
+  .vA .count .serif-num { font-size: 2.3rem; line-height: 1; }
+  .vA .count .of { font-family: var(--serif); font-size: 1.15rem; color: var(--muted); }
+  .vA .gbars { display: grid; gap: 6px; margin: 0 0 12px; }
+  .vA .gbar { display: grid; grid-template-columns: 104px 1fr 48px; align-items: center; gap: 8px; font-size: .88rem; color: var(--muted); }
+  .vA .gbar .track { height: 8px; background: repeating-linear-gradient(90deg, var(--rule) 0 6px, transparent 6px 8px); border-radius: 1px; position: relative; }
+  .vA .gbar .fill { position: absolute; inset: 0 auto 0 0; background: var(--sea); border-radius: 1px; }
+  .vA .gbar .n { text-align: right; font-variant-numeric: tabular-nums; }
+  .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
+  .slot { border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 8px 4px 7px; text-align: center; min-height: 92px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; background: transparent; }
+  .slot .drawing { width: 100%; max-width: 70px; height: 36px; color: #a9aca6; --fill: transparent; stroke-dasharray: 3 3; }
+  .slot .nm { font-size: .78rem; line-height: 1.15; color: var(--muted); }
+  .slot .no { font-family: var(--serif); font-style: italic; font-size: .72rem; color: #8b8f8a; }
+  .slot.found { background: var(--sheet); }
+  .slot.found .drawing { color: var(--navy); --fill: var(--sea-soft); stroke-dasharray: none; }
+  .slot.found .nm { color: var(--ink); font-weight: 700; }
+  .slot.found .no { color: var(--sea); }
+  .slot .tag { font-size: .66rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--save); }
+  .vA .foot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; }
+  .tipline { border-left: 3px solid var(--sea); padding: 2px 0 2px 10px; margin: 14px 0 0; }
+  .tipline b { font-family: var(--serif); color: var(--navy); }
+  .tipline .src { display: block; font-size: .8rem; color: var(--muted); margin-top: 2px; }
+
+  /* ================= B : le journal de bord ================= */
+  .vB .strip { margin: -10px -16px 0; height: 92px; position: relative; border-bottom: 1px solid var(--rule); background:
+      linear-gradient(180deg, transparent 0 55%, rgba(29,103,102,.06) 55% 100%); overflow: hidden; }
+  .vB .strip svg.sea { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .vB .strip .mascot { position: absolute; right: 14px; bottom: -6px; width: 70px; height: auto; }
+  .vB .dateline { margin: 14px 0 0; }
+  .vB .dateline .d { font-family: var(--serif); font-size: 1.9rem; line-height: 1.05; color: var(--navy); font-weight: 620; margin: 0; letter-spacing: -.01em; }
+  .vB .dateline .s { font-family: var(--serif); font-style: italic; color: var(--sea); margin: 3px 0 0; }
+  .ledger { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 2px solid var(--navy); border-bottom: 1px solid var(--rule); margin-top: 14px; }
+  .ledger div { padding: 10px 8px 9px; border-left: 1px solid var(--rule); }
+  .ledger div:first-child { border-left: 0; padding-left: 0; }
+  .ledger .serif-num { font-size: 2.1rem; line-height: 1; display: block; }
+  .ledger .lbl { font-size: .86rem; color: var(--muted); line-height: 1.2; display: block; margin-top: 4px; }
+  .ledger .warn .serif-num { color: var(--save); }
+  .sortie { margin-top: 2px; }
+  .sortie .meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .92rem; color: var(--muted); margin: 6px 0 8px; }
+  .sortie .meta b { color: var(--ink); }
+  .sortie ul { list-style: none; margin: 0; padding: 0; }
+  .sortie li { display: grid; grid-template-columns: 62px 1fr auto; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--rule-soft); }
+  .sortie li .drawing { width: 60px; height: 30px; color: var(--navy); --fill: var(--sea-soft); }
+  .sortie li .nm { font-weight: 700; line-height: 1.2; }
+  .sortie li .la { font-family: var(--serif); font-style: italic; font-size: .85rem; color: var(--muted); display: block; font-weight: 400; }
+  .sortie li .q { font-size: .82rem; color: var(--muted); text-align: right; }
+  .sortie.example { position: relative; }
+  .sortie.example ul { opacity: .5; }
+  .sortie.example .drawing { stroke-dasharray: 3 3; --fill: transparent; }
+  .sortie .stamp { display: inline-block; transform: rotate(-4deg); font-family: var(--serif); font-style: italic; color: var(--sea); border: 1.5px solid var(--sea); padding: 2px 8px; font-size: .85rem; background: var(--paper); }
+  .margin-note { display: grid; grid-template-columns: 26px 1fr; gap: 6px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--rule); }
+  .margin-note .q { font-family: var(--serif); font-size: 2.6rem; line-height: .8; color: var(--sea); }
+  .margin-note p { margin: 0; }
+  .margin-note .h { font-family: var(--serif); font-style: italic; color: var(--sea); font-size: .92rem; }
+  .margin-note .src { font-size: .8rem; color: var(--muted); margin-top: 3px; }
+
+  /* ================= C : la planche illustrée ================= */
+  .vC .scene { margin: -10px -16px 0; position: relative; height: 250px; overflow: hidden; border-bottom: 1px solid var(--rule); }
+  .vC .scene svg.sea { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .vC .scene .title { position: absolute; left: 16px; top: 12px; right: 140px; margin: 0; font-family: var(--serif); color: var(--navy); font-size: 1.45rem; line-height: 1.12; font-weight: 640; letter-spacing: -.01em; }
+  .vC .scene .title em { display: block; font-size: .95rem; color: var(--sea); font-weight: 400; margin-top: 4px; letter-spacing: 0; }
+  .vC .btn-new { margin-top: -30px; box-shadow: 0 2px 0 rgba(0,0,0,.04); }
+  .roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 8px; }
+  .roles div { padding: 6px 8px 4px; border-left: 1px solid var(--rule); text-align: left; }
+  .roles div:first-child { border-left: 0; padding-left: 0; }
+  .roles .drawing { width: 64px; height: 32px; color: var(--navy); --fill: var(--sea-soft); margin-bottom: 4px; }
+  .roles .drawing.faded { opacity: .5; stroke-dasharray: 3 3; --fill: transparent; }
+  .roles svg.posi { width: 64px; height: 32px; display: block; margin-bottom: 4px; }
+  .roles b { display: block; font-family: var(--serif); color: var(--navy); font-size: 1rem; line-height: 1.15; font-weight: 620; }
+  .roles span { display: block; font-size: .8rem; color: var(--muted); line-height: 1.25; margin-top: 3px; }
+  .strip-carnet { display: flex; gap: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin-top: 8px; }
+  .strip-carnet > div { flex: 1; text-align: center; padding: 8px 2px 6px; border-left: 1px solid var(--rule-soft); }
+  .strip-carnet > div:first-child { border-left: 0; }
+  .strip-carnet .drawing { width: 100%; max-width: 58px; height: 29px; margin: 0 auto; color: #a9aca6; --fill: transparent; stroke-dasharray: 3 3; }
+  .strip-carnet .found .drawing { color: var(--navy); --fill: var(--sea-soft); stroke-dasharray: none; }
+  .strip-carnet span { display: block; font-size: .72rem; color: var(--muted); line-height: 1.15; margin-top: 2px; }
+  .strip-carnet .found span { color: var(--ink); font-weight: 700; }
+  .lastf { display: flex; align-items: center; gap: 10px; font-size: .92rem; line-height: 1.35; padding: 10px 0 2px; }
+  .lastf .drawing { width: 52px; height: 26px; color: var(--navy); --fill: var(--sea-soft); flex: none; }
+
+  .lastf .btn-link, .ledger .btn-link { min-height: 0; display: inline; }
+  /* Sélecteur de maquette (masqué sur les captures) */
+  .switch { position: fixed; top: 6px; left: 6px; z-index: 20; font-size: 12px; background: #fff; border: 1px solid var(--rule); padding: 4px 6px; }
+  body.shot .switch { display: none; }
+</style>
+</head>
+<body>
+  <div class="switch">
+    <a href="?v=A&etat=vide">A vide</a> · <a href="?v=A&etat=rempli">A rempli</a> ·
+    <a href="?v=B&etat=vide">B vide</a> · <a href="?v=B&etat=rempli">B rempli</a> ·
+    <a href="?v=C&etat=vide">C vide</a> · <a href="?v=C&etat=rempli">C rempli</a>
+  </div>
+  <header class="topbar">
+    <div class="topbar-row"><h1>Accueil</h1></div>
+  </header>
+  <main>
+    <section class="v vA" id="A"></section>
+    <section class="v vB" id="B"></section>
+    <section class="v vC" id="C"></section>
+  </main>
+  <nav class="tabbar">
+    <button class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 L12 4 L20 11 M6 10 V20 H18 V10"/></svg>Accueil</button>
+    <button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nouvelle</button>
+    <button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/></svg>Fiches</button>
+    <button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14"/></svg>Carnet</button>
+    <button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Réglages</button>
+  </nav>
+
+  <script src="../../js/species.js"></script>
+  <script src="../../js/drawings.js"></script>
+  <script src="../../js/mascot.js"></script>
+  <script src="scene.js"></script>
+  <script src="maquette.js"></script>
+</body>
+</html>
