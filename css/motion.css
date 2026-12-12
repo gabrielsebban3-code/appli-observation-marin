@@ -1,0 +1,113 @@
+/*
+ * Tokens d'animation : LA seule source des durées, courbes et amplitudes.
+ * Tout le reste (css/style.css et js/motion.js) lit ces variables.
+ * Pour régler l'appli entière, ne change que ce fichier.
+ *
+ * Classement par fréquence d'usage (règle « fréquent = moins d'animation ») :
+ *  - très fréquent : onglets, boutons courants, choix pendant la saisie,
+ *    recherche, défilement → --motion-instant (90 ms), mouvement minimal ;
+ *  - occasionnel : fenêtres, rubriques dépliées, message en bas, photo
+ *    ajoutée, export, sauvegarde → --motion-base (200 ms) ;
+ *  - rare ou important : nouvelle espèce au carnet, ouverture de l'appli
+ *    → jusqu'à --motion-rare (500 ms).
+ */
+:root {
+  /* Durées */
+  --motion-instant: 90ms;   /* très fréquent : retour au toucher, changement d'onglet */
+  --motion-base: 200ms;     /* occasionnel : fenêtres, rubriques, message en bas */
+  --motion-pulse: 280ms;    /* pulsation de confirmation */
+  --motion-icon: 180ms;     /* changement d'icône (+ / –) */
+  --motion-reveal: 450ms;   /* révélation par masque (photo, barres, dessin) */
+  --motion-rare: 500ms;     /* moments rares : nouvelle espèce */
+  --motion-stagger: 50ms;   /* décalage entre éléments qui entrent en cascade */
+  --motion-stagger-max: 8;  /* au-delà, les suivants entrent tous ensemble */
+
+  /* Courbes */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);        /* entrées et révélations */
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);             /* sorties : sans rebond */
+  --ease-elastic: cubic-bezier(0.34, 1.56, 0.64, 1); /* entrées avec léger dépassement */
+  --ease-standard: ease;                             /* couleurs, fonds */
+  /* Ressort physique demandé (stiffness 300, damping 20) : remplacé par
+     --ease-elastic, car ce ressort met 500-600 ms à se stabiliser, trop long
+     pour une fenêtre (200 ms). Gardé ici pour mémoire, non utilisé. */
+  --spring-stiffness: 300;
+  --spring-damping: 20;
+
+  /* Amplitudes */
+  --scale-press: 0.97;      /* bouton enfoncé */
+  --scale-pulse: 1.08;      /* pulsation de confirmation */
+  --scale-grow: 0.9;        /* départ d'une fenêtre qui grandit depuis son bouton */
+  --scale-icon: 0.6;        /* icône qui s'efface */
+  --blur-icon: 4px;         /* flou de l'icône qui s'efface */
+  --ring-size: 10px;        /* anneau de la pulsation */
+  --toast-rise: 14px;       /* montée du message en bas */
+  --rise-stagger: 6px;      /* montée des éléments en cascade */
+}
+
+/* Téléphone réglé sur « réduire les animations » : plus de mouvement,
+   seulement des fondus. Les amplitudes passent au neutre ; js/motion.js
+   et les règles CSS ci-dessous ne gardent que l'opacité. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --scale-press: 1;
+    --scale-pulse: 1;
+    --scale-grow: 1;
+    --scale-icon: 1;
+    --blur-icon: 0px;
+    --ring-size: 0px;
+    --toast-rise: 0px;
+    --rise-stagger: 0px;
+    --ease-elastic: var(--ease-out);
+  }
+}
+
+/* ---------- Animations CSS partagées ---------- */
+
+/* Règle 1 : pulsation de confirmation (scale 1 → 1,08 → 1) avec un anneau
+   qui s'étend et disparaît. Couleur de l'anneau : --ring (par défaut, bleu). */
+.m-pulse { animation: m-pulse var(--motion-pulse) var(--ease-out); }
+.m-pulse-ring { position: relative; }
+.m-pulse-ring::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  animation: m-ring var(--motion-pulse) var(--ease-out) forwards;
+}
+@keyframes m-pulse {
+  0%, 100% { scale: 1; }
+  40% { scale: var(--scale-pulse); }
+}
+@keyframes m-ring {
+  0% { box-shadow: 0 0 0 0 var(--ring, #0f4c5c); opacity: .55; }
+  100% { box-shadow: 0 0 0 var(--ring-size) var(--ring, #0f4c5c); opacity: 0; }
+}
+
+/* Règle 6 : entrée en cascade (le délai est posé par js/motion.js). */
+.m-rise { animation: m-rise var(--motion-base) var(--ease-out) both; }
+@keyframes m-rise {
+  from { opacity: 0; translate: 0 var(--rise-stagger); }
+  to { opacity: 1; translate: 0 0; }
+}
+
+/* Règle 7 : changement d'onglet, fondu très court, aucun mouvement. */
+.m-view-in { animation: m-fade var(--motion-instant) var(--ease-out); }
+@keyframes m-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Règle 5 : révélation par masque (gauche → droite, ou haut → bas). */
+.m-reveal-x { animation: m-reveal-x var(--motion-reveal) var(--ease-out) both; }
+.m-reveal-y { animation: m-reveal-y var(--motion-base) var(--ease-out) both; }
+@keyframes m-reveal-x { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes m-reveal-y { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  /* Les masques deviennent des fondus. */
+  .m-reveal-x, .m-reveal-y { animation-name: m-fade; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Pulsation : un bref fondu au lieu du gonflement, sans anneau. */
+  .m-pulse { animation-name: m-flash; }
+  .m-pulse-ring::after { animation: none; }
+  .m-rise { animation-name: m-fade; }
+}
+@keyframes m-flash {
+  0%, 100% { opacity: 1; }
+  40% { opacity: .65; }
+}
