@@ -12,6 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/motion.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -183,8 +184,8 @@
             <button type="button" data-v="incertain">Incertain</button>
           </div>
           <details class="more">
-            <summary>Nombre d'individus</summary>
-            <input id="f-nombre" type="number" inputmode="numeric" min="1" step="1" value="1" class="num">
+            <summary><span class="pm" aria-hidden="true"><span class="pm-plus">+</span><span class="pm-minus">–</span></span>Nombre d'individus</summary>
+            <div class="more-body"><input id="f-nombre" type="number" inputmode="numeric" min="1" step="1" value="1" class="num"></div>
           </details>
         </section>
 
@@ -224,7 +225,8 @@
           </div>
 
           <details class="more">
-            <summary class="more-sum">Autres détails<span class="sum-hint" data-only="plongee">température, fond, comportement, notes</span><span class="sum-hint" data-only="peche">méthode, poids, notes</span></summary>
+            <summary class="more-sum"><span class="pm" aria-hidden="true"><span class="pm-plus">+</span><span class="pm-minus">–</span></span>Autres détails<span class="sum-hint" data-only="plongee">température, fond, comportement, notes</span><span class="sum-hint" data-only="peche">méthode, poids, notes</span></summary>
+            <div class="more-body">
             <div data-only="plongee">
               <div class="field-row">
                 <label for="f-temperature">Température de l'eau</label>
@@ -268,6 +270,7 @@
             </div>
             <label class="lbl" for="f-notes">Notes</label>
             <textarea id="f-notes" rows="3"></textarea>
+            </div>
           </details>
         </section>
 
@@ -294,7 +297,7 @@
       </div>
       <p class="medal-legend" id="medal-legend"></p>
       <details class="rules">
-        <summary>Comment gagner des points ?</summary>
+        <summary><span class="pm" aria-hidden="true"><span class="pm-plus">+</span><span class="pm-minus">–</span></span>Comment gagner des points ?</summary>
         <ul class="plain small" id="rules-list"></ul>
       </details>
       <div id="carnet-groups"></div>
@@ -421,6 +424,7 @@
   <script src="js/backup.js"></script>
   <script src="js/conseils.js"></script>
   <script src="js/mascot.js"></script>
+  <script src="js/motion.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

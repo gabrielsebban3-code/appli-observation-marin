@@ -137,7 +137,7 @@ textarea { resize: vertical; min-height: 96px; }
 .btn-link.danger { color: var(--ink); }
 
 /* Choix exclusifs : une piste crème, le choix actif posé dessus */
-.seg { display: grid; gap: 4px; padding: 4px; background: var(--track); border-radius: var(--radius-lg); }
+.seg { display: grid; gap: 8px; padding: 4px; background: var(--track); border-radius: var(--radius-lg); }
 .seg-2 { grid-template-columns: repeat(2, 1fr); }
 .seg-3 { grid-template-columns: repeat(3, 1fr); }
 .seg-4 { grid-template-columns: repeat(4, 1fr); }
@@ -196,7 +196,7 @@ textarea { resize: vertical; min-height: 96px; }
 .species-selected .fr { font-family: var(--serif); font-size: 1.3rem; font-weight: 600; color: var(--navy); font-variation-settings: "SOFT" 100; }
 .species-selected .latin { display: block; color: var(--ink); }
 .species-selected .meta { font-size: .8rem; color: var(--muted); margin-top: 4px; }
-.species-selected .change { float: right; min-height: 32px; padding: 0; }
+.species-selected .change { float: right; min-height: 48px; min-width: 48px; margin: -12px -4px -8px 8px; padding: 0 4px; }
 .species-selected .other-lbl { display: block; margin: 12px 0 4px; font-size: .9rem; color: var(--ink); }
 .species-selected .hint { margin: 4px 0 0; }
 .other-add { display: block; margin: 0 12px 12px; text-align: left; }
@@ -212,10 +212,8 @@ details.more summary {
   font-family: var(--serif); font-size: 1.05rem; font-weight: 600; color: var(--navy); list-style: none; font-variation-settings: "SOFT" 100;
 }
 details.more summary::-webkit-details-marker { display: none; }
-details.more summary::before { content: "+"; display: inline-block; width: 1.4em; flex: none; font-weight: 400; font-size: 1.3rem; }
 .more-sum { flex-wrap: wrap; padding: 6px 0; }
 .sum-hint { flex-basis: 100%; padding-left: 1.75em; font-family: var(--sans); font-size: .85rem; font-weight: 400; color: var(--muted); }
-details.more[open] summary::before { content: "–"; }
 
 .check { display: flex; gap: 12px; align-items: center; min-height: 48px; margin-top: 4px; }
 .check input { width: 30px; height: 30px; flex: none; accent-color: var(--navy); border-radius: 6px; }
@@ -360,7 +358,7 @@ ul.plain li { margin-bottom: 6px; }
 .modal { position: fixed; inset: 0; z-index: 20; background: rgba(29, 42, 51, .45); display: flex; align-items: flex-end; justify-content: center; }
 .modal-box { background: var(--paper); width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; border-top: 1px solid var(--rule); padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); }
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px; }
-.modal-head .btn { min-height: 44px; }
+.modal-head .btn { min-height: 48px; }
 #identify-search { margin-bottom: 10px; }
 .sp-card { cursor: pointer; }
 .sp-card .sp-name { font-weight: 600; }
@@ -395,8 +393,6 @@ input[type=number], input[type=datetime-local], .medal-legend, .hint {
 .medal-legend { font-variant-numeric: normal; }
 .rules summary { list-style: none; display: flex; align-items: center; min-height: 32px; font-family: var(--serif); font-size: 1.05rem; font-variation-settings: "SOFT" 100; }
 .rules summary::-webkit-details-marker { display: none; }
-.rules summary::before { content: "+"; width: 1.4em; font-weight: 400; font-size: 1.3rem; }
-.rules[open] summary::before { content: "–"; }
 
 /* ---------- Photos de référence ---------- */
 .ref-photo { display: grid; place-items: center; overflow: hidden; background: var(--track); color: var(--navy); flex: none; --fill: transparent; }
@@ -413,7 +409,7 @@ input[type=number], input[type=datetime-local], .medal-legend, .hint {
 .sp-card { padding: 10px; }
 .sp-card-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .sp-card .hint-txt { margin-top: 4px; }
-.credit { display: inline-block; margin-top: 6px; font-size: .75rem; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+.credit { display: inline-flex; align-items: center; min-height: 48px; margin: -6px 0 -12px; font-size: .75rem; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
 
 /* ---------- Retour au toucher (revue du 2026-12-02) ---------- */
 .lbl-sub { display: block; font-family: var(--sans); font-style: normal; font-size: .85rem; color: var(--muted); }
@@ -421,24 +417,24 @@ input[type=number], input[type=datetime-local], .medal-legend, .hint {
 .check { cursor: pointer; }
 button, .sp-row, .chip, .btn, .btn-save, .photo-zone, .seg button, .tabbar button {
   -webkit-tap-highlight-color: transparent;
-  transition: transform .1s ease-out, background-color .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease;
+  transition: transform var(--motion-instant) var(--ease-out), background-color var(--motion-instant) var(--ease-standard), color var(--motion-instant) var(--ease-standard), border-color var(--motion-instant) var(--ease-standard), box-shadow var(--motion-instant) var(--ease-standard);
 }
-button:active, .photo-zone:active { transform: scale(.97); }
+button:active, .photo-zone:active { transform: scale(var(--scale-press)); }
 .sp-row:active, .chip:not(.on):active, .btn:active, .seg button:not(.on):active, .tabbar button:active { background-color: var(--track); }
 .btn-save:active { background-color: var(--save-dark); }
 .topbar-art-btn:active { transform: scale(.94); }
 .sp-row:active { transform: none; }
+/* Réduire les animations : plus aucun déplacement au toucher, seules les couleurs changent. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; }
-  button:active, .photo-zone:active, .topbar-art-btn:active { transform: none; }
+  button:active, .photo-zone:active, .topbar-art-btn:active, .btn-save:active, .btn-new:active { transform: none; }
 }
 
 /* ---------- Sortie ---------- */
 .sortie-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
 .sortie-bar:empty { display: none; }
 .sortie-txt { margin: 0; font-size: .95rem; color: var(--ink); flex: 1 1 140px; }
-.sortie-bar .btn.small { min-height: 44px; padding: 0 14px; }
-.sortie-empty { padding: 4px 0; min-height: 44px; font-weight: 600; font-size: .95rem; text-align: left; }
+.sortie-bar .btn.small { min-height: 48px; padding: 0 14px; }
+.sortie-empty { padding: 4px 0; min-height: 48px; font-weight: 600; font-size: .95rem; text-align: left; }
 #sortie-modal .unit-input { display: flex; }
 #sortie-modal .btn-block { margin-top: 16px; }
 #sortie-modal input[type=datetime-local] { width: 100%; max-width: 100%; box-sizing: border-box; }
@@ -486,7 +482,7 @@ button:active, .photo-zone:active { transform: scale(.97); }
 
 /* Carnet : règles en simple rubrique dépliable */
 .rules { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 6px 0; margin: 4px 0 8px; }
-.rules summary { min-height: 44px; }
+.rules summary { min-height: 48px; }
 .rules ul { padding-bottom: 8px; }
 
 /* Fenêtres : en-tête fixe, titre au centre, actions en liens */
@@ -497,7 +493,7 @@ button:active, .photo-zone:active { transform: scale(.97); }
   margin: 0 -16px 12px; padding: 6px 16px; border-bottom: 1px solid var(--rule);
 }
 .modal-title { font-family: var(--serif); font-size: 1.15rem; font-weight: 600; color: var(--navy); text-align: center; line-height: 1.2; font-variation-settings: "SOFT" 100; }
-.head-link { min-height: 44px; padding: 8px 0; text-decoration: none; white-space: nowrap; }
+.head-link { min-height: 48px; padding: 8px 0; text-decoration: none; white-space: nowrap; }
 #identify-back { justify-self: start; }
 #identify-close, #sortie-cancel { justify-self: end; grid-column: 3; }
 #sortie-modal .modal-title { grid-column: 2; }
@@ -567,7 +563,7 @@ button:active, .photo-zone:active { transform: scale(.97); }
 .kicker { font-family: var(--serif); font-style: italic; color: var(--sea); font-size: .95rem; font-variation-settings: "SOFT" 100; }
 .tip { font-size: 1.08rem; margin: 0; line-height: 1.45; }
 .tip-src { font-size: .85rem; color: var(--muted); margin: 6px 0 0; }
-.tip-src a { color: var(--sea); }
+.tip-src a { color: var(--sea); display: inline-block; padding: 16px 0; margin: -16px 0; }
 .carnet-sum { font-size: 1rem; margin: 0 0 10px; }
 .carnet-sum b { font-family: var(--serif); font-size: 1.35rem; color: var(--navy); }
 .carnet-row { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--rule); border-radius: var(--radius); background: var(--sheet); }
@@ -582,10 +578,30 @@ button:active, .photo-zone:active { transform: scale(.97); }
 .remind .mascot { width: 76px; }
 .remind p { margin: 2px 0 10px; font-size: 1.02rem; }
 .remind .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.remind .btn.fill { background: var(--navy); color: #fff; }
+.remind .btn.fill { border-width: 2px; } /* contour : le seul aplat de l'accueil reste le gros bouton */
 .remind .who { font-size: .85rem; color: var(--muted); margin: 4px 0 6px; }
 
 /* Le personnage dans les messages (fiche enregistrée) et la célébration */
 .toast.with-mascot { display: flex; align-items: center; gap: 10px; padding-left: 8px; }
 .toast .mascot { width: 44px; flex: none; background: var(--sheet); border-radius: var(--radius); padding: 2px; }
 .celebrate .reveal .mascot { width: 92px; margin: 0 auto 4px; }
+
+/* ---------- Animations et règles UX (2026-12-12) ----------
+ * Valeurs : css/motion.css. Fonctions : js/motion.js.
+ */
+
+/* Règle 3 : le + et le – se croisent (réduction, fondu, flou) en même temps. */
+.pm { display: inline-grid; flex: none; width: 1.4em; font-weight: 400; font-size: 1.3rem; line-height: 1; }
+.pm > span { grid-area: 1 / 1; transition: opacity var(--motion-icon) var(--ease-out), scale var(--motion-icon) var(--ease-out), filter var(--motion-icon) var(--ease-out); }
+.pm-minus { opacity: 0; scale: var(--scale-icon); filter: blur(var(--blur-icon)); }
+details[open] > summary .pm-plus { opacity: 0; scale: var(--scale-icon); filter: blur(var(--blur-icon)); }
+details[open] > summary .pm-minus { opacity: 1; scale: 1; filter: none; }
+
+/* Règle 8 : les boutons qui effacent sont loin du bouton Enregistrer. */
+#btn-delete, #btn-discard { display: block; margin: 28px 0 24px; padding-top: 12px; border-top: 1px solid var(--rule-soft); width: 100%; text-align: left; }
+
+/* Règle 10 : photo en préparation (plus d'une seconde sur un petit téléphone). */
+.photo-zone[aria-busy="true"] { cursor: progress; opacity: .75; }
+
+/* Pulsation : couleur de l'anneau du bouton Enregistrer */
+.btn-save { --ring: var(--save); }
