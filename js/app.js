@@ -1,6 +1,6 @@
 /* Interface de l'appli. Aucune bibliothèque externe, aucun outil de compilation. */
 (() => {
-  const APP_VERSION = "1.8.0";
+  const APP_VERSION = "1.9.0";
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -60,9 +60,23 @@
     const t = $("#toast");
     t.classList.toggle("with-mascot", !!expr);
     t.innerHTML = expr ? `${Mascot.svg(expr)}<span>${html}</span>` : html;
-    t.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (t.hidden = true), ms);
+    const token = (t._token = (t._token || 0) + 1);
+    if (t.hidden || t._leaving) {
+      if (t.getAnimations) t.getAnimations().forEach((a) => a.cancel());
+      t._leaving = false;
+      t.hidden = false;
+      Motion.enter(t);
+    }
+    toastTimer = setTimeout(() => {
+      t._leaving = true;
+      Motion.leave(t).then(() => {
+        if (t._token !== token) return; // un nouveau message est arrivé entre-temps
+        t.hidden = true;
+        t._leaving = false;
+        if (t.getAnimations) t.getAnimations().forEach((a) => a.cancel());
+      });
+    }, ms);
   }
 
   function groupOf(id) {
@@ -81,10 +95,14 @@
     }
     $("#level-name").textContent = `Niveau ${L.rank} · ${L.name}`;
     $("#level-next").textContent = L.next ? `${points} / ${L.next.min} pts` : `${points} pts`;
-    $("#level-bar").style.width = `${Math.round(L.progress * 100)}%`;
+    const pct = Math.round(L.progress * 100);
+    $("#level-bar").style.width = `${pct}%`;
+    // Masque seulement si le niveau a progressé depuis la dernière fois.
+    Motion.bar($("#level-bar"), `level-${L.rank}`, pct);
   }
 
-  function celebrate(sp, points) {
+  // from : le bouton qui a déclenché la fête (elle grandit depuis lui).
+  function celebrate(sp, points, from = null) {
     const box = $("#celebrate");
     const g = groupOf(sp.group);
     box.style.cssText = gc(sp.group);
@@ -99,11 +117,22 @@
         <div class="pts">+${points} pts</div>
         <div class="muted tiny" style="margin-top:8px">Touche pour continuer</div>
       </div>`;
-    box.hidden = false;
-    const close = () => { box.hidden = true; box.innerHTML = ""; box.removeEventListener("click", close); };
+    const card = $(".reveal", box);
+    Motion.openPanel(box, card, from);
+    // Moment rare : le contenu entre en cascade, le dessin se dévoile par un masque.
+    Motion.stagger([...card.children].filter((el) => !el.classList.contains("art")), Motion.ms("--motion-base") * 0.5);
+    Motion.reveal($(".art", card), "x");
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      box.removeEventListener("click", close);
+      Motion.closePanel(box, card).then(() => { if (box.hidden) box.innerHTML = ""; });
+    };
     box.addEventListener("click", close);
     setTimeout(close, 6000);
   }
+  window.ObsMarines = Object.assign(window.ObsMarines || {}, { celebrate });
 
   // Photo de référence (Wikimedia Commons) ; à défaut, le dessin de la forme.
   function refPhoto(sp, cls = "") {
@@ -235,7 +264,7 @@
     }
   }
 
-  async function openSortieModal(sortie) {
+  async function openSortieModal(sortie, from = null) {
     state.sortieEdit = sortie;
     const n = sortie.isNew ? 0 : await sortieCount(sortie.id);
     $("#sortie-title").textContent = n ? "Terminer la sortie" : "Sortie sans observation";
@@ -249,8 +278,9 @@
     $("#s-notes").value = sortie.notes || "";
     $$("[data-sortie-only]").forEach((el) => (el.hidden = el.dataset.sortieOnly !== sortie.mode));
     $("#sortie-error").hidden = true;
-    $("#sortie-modal").hidden = false;
+    Motion.openPanel($("#sortie-modal"), $("#sortie-modal .modal-box"), from);
   }
+  const closeSortieModal = () => Motion.closePanel($("#sortie-modal"), $("#sortie-modal .modal-box"));
 
   $("#sortie-bar").addEventListener("click", async (e) => {
     const again = e.target.closest("#btn-again");
@@ -270,18 +300,18 @@
       return;
     }
     if (e.target.closest("#btn-sortie-end") && state.sortie) {
-      openSortieModal({ ...state.sortie });
+      openSortieModal({ ...state.sortie }, e.target.closest("#btn-sortie-end"));
     } else if (e.target.closest("#btn-sortie-empty")) {
       const now = new Date();
       openSortieModal({
         id: uid(), isNew: true, mode: state.draft.mode,
         debut: localDatetimeValue(new Date(now.getTime() - 2 * 3600 * 1000)), fin: localDatetimeValue(now),
         lat: numOrNull($("#f-lat").value), lon: numOrNull($("#f-lon").value), gpsAccuracy: state.draft.gpsAccuracy ?? null,
-      });
+      }, e.target.closest("#btn-sortie-empty"));
     }
   });
 
-  $("#sortie-cancel").addEventListener("click", () => ($("#sortie-modal").hidden = true));
+  $("#sortie-cancel").addEventListener("click", closeSortieModal);
 
   $("#sortie-save").addEventListener("click", async () => {
     const s = state.sortieEdit;
@@ -313,10 +343,22 @@
     await DB.putSortie(saved);
     if ((await DB.getSetting("openSortieId")) === saved.id) await DB.setSetting("openSortieId", null);
     state.sortie = null;
-    $("#sortie-modal").hidden = true;
+    closeSortieModal();
     toast(s.isNew ? "Sortie sans observation enregistrée. Merci, c'est utile aussi." : "Sortie terminée et enregistrée.");
     renderSortieBar();
   });
+
+  // Rubrique dépliée (Autres détails, Comment gagner des points…) : son
+  // contenu se dévoile de haut en bas. L'évènement « toggle » ne remonte pas.
+  document.addEventListener(
+    "toggle",
+    (e) => {
+      const d = e.target;
+      if (!(d instanceof HTMLDetailsElement) || !d.open) return;
+      Motion.reveal(d.querySelector(":scope > .more-body, :scope > ul"), "y");
+    },
+    true
+  );
 
   // ---------- Navigation ----------
   function show(view) {
@@ -326,6 +368,12 @@
     document.body.classList.toggle("has-savebar", view === "form");
     $$("#tabbar button").forEach((b) => b.classList.toggle("active", b.dataset.go === view));
     window.scrollTo(0, 0);
+    // Changement d'onglet (très fréquent) : fondu de 90 ms, aucun mouvement.
+    const shown = $(`#view-${view}`);
+    // Rien à l'ouverture de l'appli : mesuré, toute animation à ce moment
+    // retarde l'accueil d'environ 130 ms sur un téléphone lent (règle 10).
+    if (state.shownOnce) Motion.fadeIn(shown);
+    state.shownOnce = true;
     if (view === "home") renderHome();
     if (view === "list") renderList();
     if (view === "carnet") renderCarnet();
@@ -455,6 +503,7 @@
         <p class="who">Partagé : espèce, date, zone approximative, jamais ton nom. Ta position exacte reste sur ton téléphone.</p>
       </div></div>`;
     box.hidden = false;
+    Motion.enter(box);
     $("#home-pending").hidden = true;
     box.onclick = (e) => {
       const b = e.target.closest("[data-act]");
@@ -729,15 +778,28 @@
   $("#f-photo").addEventListener("change", async (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
-    // Date de prise de vue lue AVANT le ré-encodage (qui efface les métadonnées).
-    const photoDate = await Exif.dateTaken(file);
-    const blob = await resizePhoto(file);
+    // Lire et réduire une grande photo peut dépasser 1 s : on le dit.
+    const zone = $("#photo-zone");
+    const sub = $(".pz-sub", zone);
+    const subText = sub.textContent;
+    zone.setAttribute("aria-busy", "true");
+    sub.textContent = "Préparation de la photo…";
+    let photoDate, blob;
+    try {
+      // Date de prise de vue lue AVANT le ré-encodage (qui efface les métadonnées).
+      photoDate = await Exif.dateTaken(file);
+      blob = await resizePhoto(file);
+    } finally {
+      zone.removeAttribute("aria-busy");
+      sub.textContent = subText;
+    }
     e.target.value = "";
     if (!blob) return toast("Cette photo n'a pas pu être lue. Essaie-en une autre.");
     state.photoBlob = blob;
     state.photoDate = photoDate;
     state.photoRemoved = false;
     showPhoto(state.photoBlob);
+    Motion.reveal($("#photo-preview img"), "x");
     e.target.value = "";
     scheduleDraftSave();
   });
@@ -831,6 +893,7 @@
 
   // Un toucher sur la date ou la position ouvre la correction juste en dessous.
   function setWhereEdit(open) {
+    if (open && $("#where-edit").hidden) Motion.reveal($("#where-edit"), "y");
     $("#where-edit").hidden = !open;
     $("#btn-readout").setAttribute("aria-expanded", String(open));
     $("#btn-readout .ro-edit").textContent = open ? "Fermer" : "Corriger";
@@ -1106,7 +1169,9 @@
     // La fête seulement quand l'espèce entre vraiment au carnet (photo prise sur place).
     const wasVerified = sp && before.perSpecies[obs.speciesId] && before.perSpecies[obs.speciesId].photo;
     const isNewSp = sp && !b.protected && !b.unconfirmed && !wasVerified;
-    if (isNewSp && !wasEditing && after.total > before.total) celebrate(sp, after.total - before.total);
+    // La fiche suivante s'ouvre : le bouton, resté au même endroit, confirme.
+    if (!wasEditing) Motion.pulse($("#btn-save"));
+    if (isNewSp && !wasEditing && after.total > before.total) celebrate(sp, after.total - before.total, $("#btn-save"));
     else toast(msg, 5000, b.unconfirmed ? "avertit" : Scoring.isComplete(obs) ? "felicite" : "content");
   }
 
@@ -1122,12 +1187,12 @@
   function openIdentify() {
     state.identify = { group: state.draft.group, shape: null, query: "" };
     $("#identify-search").value = "";
-    $("#identify-modal").hidden = false;
     renderIdentify();
+    Motion.openPanel($("#identify-modal"), $("#identify-modal .modal-box"), $("#btn-identify"));
   }
 
   function closeIdentify() {
-    $("#identify-modal").hidden = true;
+    return Motion.closePanel($("#identify-modal"), $("#identify-modal .modal-box"));
   }
 
   $("#btn-identify").addEventListener("click", openIdentify);
@@ -1190,6 +1255,12 @@
     }
     s.method = "questionnaire guidé";
     body.innerHTML = html;
+    // Nouvelle étape : les choix entrent en cascade (pas à chaque lettre tapée).
+    const step = `${s.group}|${s.shape}`;
+    if (s.lastStep !== step) {
+      s.lastStep = step;
+      Motion.stagger(body.querySelectorAll(".choice, .option, .sp-card, .none-opt"));
+    }
   }
 
   $("#identify-body").addEventListener("click", (e) => {
@@ -1290,11 +1361,13 @@
         .join("");
       return `<section class="carnet-group">
           <h3 class="group-title">${Drawings.forGroup(g.id, "mini")} ${esc(g.label)} <span class="count num">${found.length} / ${list.length}</span></h3>
-          <span class="bar"><span style="width:${Math.round((found.length / list.length) * 100)}%"></span></span>
+          <span class="bar"><span data-bar="${g.id}" style="width:${Math.round((found.length / list.length) * 100)}%"></span></span>
           ${cards ? `<div class="carnet-grid">${cards}</div>` : ""}
           ${rows ? `<p class="todo-head">À découvrir</p><ul class="todo-list">${rows}</ul>` : ""}
         </section>`;
     }).join("");
+    // Barres du carnet : le masque dévoile seulement ce qui a été gagné depuis la dernière visite.
+    $$("[data-bar]").forEach((el) => Motion.bar(el, `carnet-${el.dataset.bar}`, parseFloat(el.style.width)));
   }
 
   // ---------- Réglages ----------
@@ -1321,6 +1394,7 @@
     state.role = b.dataset.role;
     await DB.setSetting("role", state.role);
     setSeg("settings-role", state.role);
+    Motion.pulse(b);
     toast("Profil mis à jour.");
   });
 
@@ -1341,6 +1415,7 @@
     if (!obs.length && !sorties.length) return toast("Aucune fiche à exporter.");
     await Exporter.exportCSV(obs, { ...exportOptions(), sorties });
     await markAllExported(obs, sorties);
+    Motion.pulse($("#btn-export-csv"));
   });
 
   // Après un export : chaque fiche et sortie reçoit la date de l'export.
@@ -1410,6 +1485,7 @@
     toast("Préparation du fichier…");
     await Exporter.exportZip(obs, { ...exportOptions(), sorties });
     await markAllExported(obs, sorties);
+    Motion.pulse($("#btn-export-zip"));
   });
 
   // ---------- Sauvegarde et restauration ----------
@@ -1428,6 +1504,7 @@
         return;
       }
       await DB.setSetting("lastBackupAt", new Date().toISOString());
+      Motion.pulse($("#btn-backup"));
       toast(`Sauvegarde créée : ${b.count} fiche${b.count > 1 ? "s" : ""}, ${b.photos} photo${b.photos > 1 ? "s" : ""}.`, 4500);
     } catch (e) {
       status.textContent = "La sauvegarde n'a pas pu être créée. Réessaie, ou libère de la place sur le téléphone.";
